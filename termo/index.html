@@ -348,8 +348,12 @@ function handleKey(key) {
 
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || state.status !== 'playing') return;
-  if (e.key === 'Enter' || e.key === 'Backspace') {
+  if (e.key === 'Enter') {
+    // A focused button activates itself on Enter (click handler); skip to avoid a double submit.
     if (e.target && e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    handleKey(e.key);
+  } else if (e.key === 'Backspace') {
     e.preventDefault();
     handleKey(e.key);
   } else if (e.key.length === 1 && /^[a-z]$/.test(normalize(e.key))) {
