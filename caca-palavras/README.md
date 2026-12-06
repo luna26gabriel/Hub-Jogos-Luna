@@ -1,3 +1,5 @@
 # Caça-palavras
 
-Em breve: Caça-palavras. Pasta independente, ver README da raiz.
+Caça-palavras em um único `index.html`. Pasta independente, ver README da raiz.
+
+Testes: `node --test caca-palavras/tests/`
