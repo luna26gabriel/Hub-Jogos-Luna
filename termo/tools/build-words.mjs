@@ -91,6 +91,11 @@ function main() {
     fs.writeFileSync(answersFile, gen.join('\n') + '\n');
   }
   const answers = readLines(answersFile).filter((l) => !l.startsWith('#'));
+  const dupes = answers.filter((w, i) => answers.indexOf(w) !== i);
+  if (dupes.length) {
+    console.error('Respostas duplicadas em answers.txt: ' + [...new Set(dupes)].join(', '));
+    process.exit(1);
+  }
   const validSet = new Set(valid);
   const missing = answers.filter((w) => !validSet.has(w));
   if (missing.length) {
