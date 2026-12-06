@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogo da Cobrinha</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff; color: #1a1a1a; overflow-x: hidden; padding-bottom: 116px; }
+button { font: inherit; color: inherit; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100vw; }
+.ad { background: #e5e5e5; color: #6b6b6b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; text-align: center; }
+.ad small { font-size: 11px; }
+.ad-side { display: none; }
+#ad-bottom { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 320px; height: 100px; z-index: 5; }
+.sz-sm { display: none; }
+@media (max-width: 339px) { #ad-bottom { width: 300px; } .sz-lg { display: none; } .sz-sm { display: block; } }
+.game { width: 100%; max-width: 500px; margin: 0 auto; padding: 0 8px 8px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #cc0000; padding: 8px 0; margin-bottom: 8px; }
+header h1 { font-size: 22px; margin: 0; }
+header button { font-size: 20px; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+header button:hover { background: #f0f0f0; }
+.header-btns { display: flex; gap: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.levels { display: flex; gap: 4px; }
+.levels button, .btn-sec { border: 1px solid #c8c8c8; background: #fff; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.levels button[aria-checked="true"], .btn-sec[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-sec:disabled { opacity: .45; cursor: default; }
+.btn-main { border: 0; border-radius: 6px; padding: 8px 14px; background: #cc0000; color: #fff; font-weight: 700; cursor: pointer; }
+.btn-main:disabled { opacity: .6; cursor: default; }
+.btn-main[hidden], .btn-sec[hidden] { display: none; }
+.scorebar { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; }
+#toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast-msg { background: #1a1a1a; color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+dialog { border: 0; border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); color: #1a1a1a; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px; cursor: pointer; border-radius: 6px; }
+.modal-close:hover { background: #f0f0f0; }
+.modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+.modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.modal-body .center { text-align: center; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.modal-actions .btn-main, .modal-actions .btn-sec { width: 100%; padding: 12px; font-size: 15px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 12px 0; }
+.stats-grid strong { display: block; font-size: 24px; }
+.stats-grid span { font-size: 11px; color: #6b6b6b; }
+.best-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.best-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; }
+.shake { animation: shake 300ms; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@media (min-width: 992px) {
+  body { padding-bottom: 0; }
+  .page { grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 16px; padding: 16px; }
+  .ad-side { display: flex; width: 300px; height: 600px; position: sticky; top: 16px; }
+  #ad-bottom { display: none; }
+}
+.scorebar { align-items: center; }
+.scorebar .btn-sec { padding: 2px 10px; font-size: 16px; }
+#board { display: block; margin: 0 auto; touch-action: none; border: 2px solid #1a1a1a; background: #f3f3f3;
+  --fixed: 330px; width: min(500px, calc(100vw - 20px), calc(100vh - var(--fixed))); aspect-ratio: 1; }
+@supports (height: 100dvh) { #board { width: min(500px, calc(100vw - 20px), calc(100dvh - var(--fixed))); } }
+@media (min-width: 992px) { #board { width: min(500px, calc(100vw - 660px), calc(100vh - 220px)); } }
+.dpad { display: flex; gap: 8px; margin-top: 8px; }
+.dpad button { flex: 1; height: 44px; font-size: 20px; border: 1px solid #c8c8c8; border-radius: 8px; background: #f3f3f3; cursor: pointer; touch-action: manipulation; }
+.dpad button:active { background: #d3d6da; }
+@media (min-width: 992px) { .dpad { display: none; } }
+.options { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.check { font-size: 14px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.check input:disabled + * { opacity: .5; }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+  <main class="game">
+    <header>
+      <h1>Jogo da Cobrinha</h1>
+      <div class="header-btns">
+        <button id="btn-help" type="button" aria-label="Como jogar">?</button>
+        <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
+      </div>
+    </header>
+    <div class="scorebar">
+      <span>Pontos: <strong id="score">0</strong></span>
+      <span>Recorde: <strong id="record">0</strong></span>
+      <button id="btn-pause" type="button" class="btn-sec" aria-label="Pausar">⏸</button>
+    </div>
+    <canvas id="board" aria-label="Tabuleiro da cobrinha"></canvas>
+    <div id="dpad" class="dpad" aria-label="Controles">
+      <button type="button" data-dir="left" aria-label="Esquerda">◀</button>
+      <button type="button" data-dir="up" aria-label="Cima">▲</button>
+      <button type="button" data-dir="down" aria-label="Baixo">▼</button>
+      <button type="button" data-dir="right" aria-label="Direita">▶</button>
+    </div>
+    <div class="options">
+      <label class="check"><input id="wrap" type="checkbox"> Sem paredes</label>
+      <button id="btn-new" type="button" class="btn-main">Novo jogo</button>
+    </div>
+
+  </main>
+  <aside id="ad-right" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+</div>
+<div id="ad-bottom" class="ad" data-ad-sizes="320x100,300x100"><span>Publicidade</span><small class="sz-lg">320x100</small><small class="sz-sm">300x100</small></div>
+<div id="toast" aria-live="polite"></div>
+<dialog id="result-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2 id="result-title"></h2>
+  <div id="result-content"></div>
+  <div id="result-actions" class="modal-actions"></div>
+</div></dialog>
+<dialog id="help-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2>Como jogar</h2>
+  <p>Coma o máximo que puder, crescendo sem bater em nada.</p>
+  <p><strong>Controles:</strong> setas ou WASD no computador; no celular, deslize o dedo no tabuleiro ou use os botões. A cobra só começa a andar depois do primeiro comando. Espaço pausa.</p>
+  <p>Cada comida vale <strong>+10</strong> pontos e faz a cobra crescer. A velocidade aumenta a cada 5 comidas, até um limite.</p>
+  <p>De vez em quando aparece uma comida bônus amarela por poucos segundos: vale <strong>+50</strong>, mas não faz crescer.</p>
+  <p>O jogo termina ao bater na parede ou no próprio corpo. A cobra não pode dar meia-volta. Com "Sem paredes", ela sai por um lado e volta pelo outro.</p>
+  <p>O jogo pausa sozinho quando você troca de aba. Só vence quem ocupar a grade inteira. O recorde fica salvo no navegador.</p>
+
+</div></dialog>
+<script id="cobrinha-logic">
+const COBRINHA_CONFIG = { cols: 17, rows: 17, startLength: 3, foodPoints: 10, bonusPoints: 50, speedUpEvery: 5, startIntervalMs: 160, intervalStepMs: 12, minIntervalMs: 70, bonusEvery: 7, bonusSteps: 40, queueMax: 2, ads: { maxPerGame: 1 } };
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const VEC = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+function placeFood(occupied, config, rng) {
+  const taken = new Set(occupied.map(p => p.y * config.cols + p.x));
+  const free = [];
+  for (let i = 0; i < config.cols * config.rows; i++) if (!taken.has(i)) free.push(i);
+  if (!free.length) return null;
+  const i = free[Math.floor(rng() * free.length)];
+  return { x: i % config.cols, y: Math.floor(i / config.cols) };
+}
+function newGame(config, rng, wrap) {
+  const cx = Math.floor(config.cols / 2), cy = Math.floor(config.rows / 2);
+  const snake = [];
+  for (let i = 0; i < config.startLength; i++) snake.push({ x: cx - i, y: cy });
+  return { snake, dir: 'right', queue: [], food: placeFood(snake, config, rng), bonus: null, score: 0, eaten: 0, status: 'ready', wrap: !!wrap, adsUsed: 0, beforeCrash: null };
+}
+function enqueueDirection(state, dir, config) {
+  if (state.status !== 'ready' && state.status !== 'playing') return state;
+  const ref = state.queue.length ? state.queue[state.queue.length - 1] : state.dir;
+  if (dir === ref) return state.status === 'ready' ? { ...state, status: 'playing' } : state;
+  if (dir === OPPOSITE[ref] || state.queue.length >= config.queueMax) return state;
+  return { ...state, queue: state.queue.concat(dir), status: 'playing' };
+}
+function step(state, rng, config) {
+  if (state.status !== 'playing') return state;
+  const queue = state.queue.slice();
+  const dir = queue.length ? queue.shift() : state.dir;
+  const head = state.snake[0];
+  let nx = head.x + VEC[dir].x, ny = head.y + VEC[dir].y;
+  const crash = () => ({ ...state, status: 'over', queue: [], beforeCrash: { ...state, queue: [] } });
+  if (state.wrap) { nx = (nx + config.cols) % config.cols; ny = (ny + config.rows) % config.rows; }
+  else if (nx < 0 || ny < 0 || nx >= config.cols || ny >= config.rows) return crash();
+  const eating = !!state.food && state.food.x === nx && state.food.y === ny;
+  const kept = eating ? state.snake : state.snake.slice(0, -1);
+  if (kept.some(p => p.x === nx && p.y === ny)) return crash();
+  const snake = [{ x: nx, y: ny }, ...kept];
+  let { score, eaten, food, bonus } = state;
+  let status = 'playing';
+  if (bonus) {
+    if (bonus.x === nx && bonus.y === ny) { score += config.bonusPoints; bonus = null; }
+    else { const ttl = bonus.ttl - 1; bonus = ttl > 0 ? { ...bonus, ttl } : null; }
+  }
+  if (eating) {
+    score += config.foodPoints; eaten += 1;
+    food = placeFood(snake.concat(bonus ? [bonus] : []), config, rng);
+    if (!food) status = 'won';
+    else if (eaten % config.bonusEvery === 0 && !bonus) {
+      const spot = placeFood(snake.concat([food]), config, rng);
+      if (spot) bonus = { ...spot, ttl: config.bonusSteps };
+    }
+  }
+  return { ...state, snake, dir, queue, food, bonus, score, eaten, status };
+}
+function intervalFor(eaten, config) {
+  return Math.max(config.minIntervalMs, config.startIntervalMs - Math.floor(eaten / config.speedUpEvery) * config.intervalStepMs);
+}
+function togglePause(state) {
+  if (state.status === 'playing') return { ...state, status: 'paused' };
+  if (state.status === 'paused') return { ...state, status: 'playing' };
+  return state;
+}
+function pause(state) {
+  return state.status === 'playing' ? { ...state, status: 'paused' } : state;
+}
+function canWatchAd(state, config) {
+  return state.status === 'over' && state.adsUsed < config.ads.maxPerGame && state.beforeCrash !== null;
+}
+function applyAdReward(state, config) {
+  if (!canWatchAd(state, config)) return state;
+  return { ...state.beforeCrash, status: 'ready', adsUsed: state.adsUsed + 1, beforeCrash: null, score: state.score };
+}
+function updateRecord(record, wrap, score) {
+  const key = wrap ? 'wrap' : 'walls';
+  const isNew = score > record[key];
+  return { record: isNew ? { ...record, [key]: score } : record, isNew };
+}
+const RECORD_KEY = 'cnn-cobrinha:record';
+const WRAP_KEY = 'cnn-cobrinha:wrap';
+function loadRecord(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(RECORD_KEY));
+    if (p !== null && typeof p === 'object' && !Array.isArray(p)) {
+      return { walls: Number(p.walls) || 0, wrap: Number(p.wrap) || 0 };
+    }
+  } catch (e) { /* cai no padrão */ }
+  return { walls: 0, wrap: 0 };
+}
+function saveRecord(storage, record) {
+  try { storage.setItem(RECORD_KEY, JSON.stringify(record)); } catch (e) { /* storage indisponível */ }
+}
+function loadWrap(storage) {
+  try { return storage.getItem(WRAP_KEY) === 'true'; } catch (e) { return false; }
+}
+function saveWrap(storage, wrap) {
+  try { storage.setItem(WRAP_KEY, String(!!wrap)); } catch (e) { /* storage indisponível */ }
+}
+const LOGIC_EXPORTS = ['COBRINHA_CONFIG', 'mulberry32', 'OPPOSITE', 'placeFood', 'newGame', 'enqueueDirection', 'step', 'intervalFor', 'togglePause', 'pause', 'canWatchAd', 'applyAdReward', 'updateRecord', 'loadRecord', 'saveRecord', 'loadWrap', 'saveWrap'];
+</script>
+<script id="cobrinha-ui">
+let storage;
+try { storage = window.localStorage; storage.getItem('cnn-probe'); }
+catch (e) {
+  const mem = {};
+  storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+}
+const $ = id => document.getElementById(id);
+const resultModal = $('result-modal');
+const helpModal = $('help-modal');
+function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
+function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+function requestRewardedAd() {
+  // TODO: integrar anúncio recompensado (GPT rewarded) aqui
+  return Promise.resolve(true);
+}
+function isTypingTarget(t) {
+  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+}
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+for (const d of [resultModal, helpModal]) {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+}
+$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+function bindLevels(container, current, onChange) {
+  const btns = [...container.querySelectorAll('button')];
+  function mark(level) { for (const b of btns) b.setAttribute('aria-checked', String(b.dataset.level === level)); }
+  mark(current);
+  for (const b of btns) b.addEventListener('click', () => { if (b.dataset.level !== container.dataset.value) { onChange(b.dataset.level, mark); } });
+  container.dataset.value = current;
+  return level => { container.dataset.value = level; mark(level); };
+}
+const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
+
+const cfg = COBRINHA_CONFIG;
+const firstVisit = storage.getItem(RECORD_KEY) === null;
+let record = loadRecord(storage);
+saveRecord(storage, record);
+let wrapMode = loadWrap(storage);
+let state = newGame(cfg, Math.random, wrapMode);
+let timer = null;
+let lastResult = null;
+const canvas = $('board');
+const ctx = canvas.getContext('2d');
+$('wrap').checked = wrapMode;
+
+function schedule() {
+  clearTimeout(timer);
+  if (state.status === 'playing') timer = setTimeout(tick, intervalFor(state.eaten, cfg));
+}
+function setState(next) {
+  const prev = state.status;
+  state = next;
+  if (prev !== state.status && (state.status === 'over' || state.status === 'won')) {
+    const r = updateRecord(record, state.wrap, state.score);
+    record = r.record;
+    saveRecord(storage, record);
+    lastResult = { score: state.score, isNew: r.isNew, won: state.status === 'won', wrap: state.wrap };
+    render();
+    openResultModal(true);
+  } else render();
+  schedule();
+}
+function tick() { setState(step(state, Math.random, cfg)); }
+
+function dirInput(dir) {
+  if (state.status === 'paused') return;
+  setState(enqueueDirection(state, dir, cfg));
+}
+function startOrPause() {
+  if (state.status === 'ready') setState({ ...state, status: 'playing' });
+  else setState(togglePause(state));
+}
+function newGameUI() {
+  setState(newGame(cfg, Math.random, wrapMode));
+}
+
+function draw() {
+  const side = canvas.clientWidth;
+  if (!side) return;
+  const dpr = window.devicePixelRatio || 1;
+  const px = Math.round(side * dpr);
+  if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cell = side / cfg.cols;
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(0, 0, side, side);
+  ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 1;
+  for (let i = 1; i < cfg.cols; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, side); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(side, i * cell); ctx.stroke();
+  }
+  const dot = (p, color, inset) => { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x * cell + inset, p.y * cell + inset, cell - 2 * inset, cell - 2 * inset, cell * .25) : ctx.rect(p.x * cell + inset, p.y * cell + inset, cell - 2 * inset, cell - 2 * inset); ctx.fill(); };
+  if (state.food) { ctx.fillStyle = '#cc0000'; ctx.beginPath(); ctx.arc((state.food.x + .5) * cell, (state.food.y + .5) * cell, cell * .38, 0, 7); ctx.fill(); }
+  if (state.bonus) { ctx.fillStyle = '#d4a017'; ctx.beginPath(); ctx.arc((state.bonus.x + .5) * cell, (state.bonus.y + .5) * cell, cell * .42, 0, 7); ctx.fill(); }
+  state.snake.forEach((p, i) => dot(p, i === 0 ? '#1f6b42' : '#2e8b57', 1));
+  const msg = state.status === 'ready' ? 'Aperte uma seta ou deslize para começar' : state.status === 'paused' ? 'Pausado' : state.status === 'over' ? 'Fim de jogo' : state.status === 'won' ? 'Você venceu!' : '';
+  if (msg) {
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fillRect(0, side / 2 - 22, side, 44);
+    ctx.fillStyle = '#1a1a1a'; ctx.font = '700 ' + Math.max(13, side / 24) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(msg, side / 2, side / 2);
+  }
+}
+function render() {
+  $('score').textContent = state.score;
+  $('record').textContent = state.wrap ? record.wrap : record.walls;
+  $('btn-pause').textContent = state.status === 'paused' ? '▶' : '⏸';
+  $('btn-pause').setAttribute('aria-label', state.status === 'paused' ? 'Continuar' : 'Pausar');
+  $('wrap').disabled = state.status === 'playing';
+  draw();
+}
+window.addEventListener('resize', draw);
+
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', W: 'up', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right' };
+document.addEventListener('keydown', e => {
+  if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || anyModalOpen()) return;
+  if (e.key === ' ' || e.code === 'Space') {
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    e.preventDefault(); startOrPause();
+  } else if (KEYS[e.key]) {
+    e.preventDefault(); dirInput(KEYS[e.key]);
+  }
+});
+let touch = null;
+canvas.addEventListener('pointerdown', e => { touch = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', e => {
+  if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  touch = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) { if (state.status === 'ready' || state.status === 'paused') startOrPause(); return; }
+  dirInput(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+});
+canvas.addEventListener('pointercancel', () => { touch = null; });
+for (const b of document.querySelectorAll('#dpad button')) b.addEventListener('pointerdown', e => { e.preventDefault(); dirInput(b.dataset.dir); });
+$('btn-pause').addEventListener('click', startOrPause);
+$('btn-new').addEventListener('click', () => {
+  if (state.status === 'playing' && state.score > 0 && !window.confirm(CONFIRM_MSG)) return;
+  newGameUI();
+});
+$('wrap').addEventListener('change', e => { wrapMode = e.target.checked; saveWrap(storage, wrapMode); newGameUI(); });
+function autoPause() { if (state.status === 'playing') setState(pause(state)); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoPause(); });
+window.addEventListener('blur', autoPause);
+
+function openResultModal(ended) {
+  const content = $('result-content'), actions = $('result-actions');
+  content.textContent = ''; actions.textContent = '';
+  if (ended && lastResult) {
+    $('result-title').textContent = lastResult.won ? 'Parabéns!' : 'Fim de jogo';
+    content.appendChild(el('p', { class: 'center', text: 'Pontos: ' + lastResult.score }));
+    if (lastResult.isNew) content.appendChild(el('p', { class: 'center' }, el('strong', { text: 'Novo recorde!' })));
+    content.appendChild(el('p', { class: 'center', text: 'Recorde: ' + (lastResult.wrap ? record.wrap : record.walls) }));
+    if (canWatchAd(state, cfg)) {
+      const adBtn = el('button', { type: 'button', class: 'btn-main', text: 'Assistir anúncio e continuar' });
+      adBtn.addEventListener('click', async () => {
+        adBtn.disabled = true;
+        try { if (await requestRewardedAd()) { closeModals(); setState(applyAdReward(state, cfg)); } }
+        finally { adBtn.disabled = false; }
+      });
+      actions.appendChild(adBtn);
+    }
+    const again = el('button', { type: 'button', class: canWatchAd(state, cfg) ? 'btn-sec' : 'btn-main', text: 'Jogar de novo' });
+    again.addEventListener('click', () => { closeModals(); newGameUI(); });
+    actions.appendChild(again);
+  } else {
+    $('result-title').textContent = 'Estatísticas';
+    content.appendChild(el('ul', { class: 'best-list' },
+      el('li', null, el('span', { text: 'Recorde com paredes' }), el('strong', { text: String(record.walls) })),
+      el('li', null, el('span', { text: 'Recorde sem paredes' }), el('strong', { text: String(record.wrap) }))));
+  }
+  if (!resultModal.open) resultModal.showModal();
+}
+$('btn-stats').addEventListener('click', () => { autoPause(); openResultModal(false); });
+
+render();
+if (firstVisit) helpModal.showModal();
+</script>
+</body>
+</html>
