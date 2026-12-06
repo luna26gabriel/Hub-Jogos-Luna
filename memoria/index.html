@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogo da Memória</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff; color: #1a1a1a; overflow-x: hidden; padding-bottom: 116px; }
+button { font: inherit; color: inherit; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100vw; }
+.ad { background: #e5e5e5; color: #6b6b6b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; text-align: center; }
+.ad small { font-size: 11px; }
+.ad-side { display: none; }
+#ad-bottom { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 320px; height: 100px; z-index: 5; }
+.sz-sm { display: none; }
+@media (max-width: 339px) { #ad-bottom { width: 300px; } .sz-lg { display: none; } .sz-sm { display: block; } }
+.game { width: 100%; max-width: 500px; margin: 0 auto; padding: 0 8px 8px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #cc0000; padding: 8px 0; margin-bottom: 8px; }
+header h1 { font-size: 22px; margin: 0; }
+header button { font-size: 20px; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+header button:hover { background: #f0f0f0; }
+.header-btns { display: flex; gap: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.levels { display: flex; gap: 4px; }
+.levels button, .btn-sec { border: 1px solid #c8c8c8; background: #fff; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.levels button[aria-checked="true"], .btn-sec[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-sec:disabled { opacity: .45; cursor: default; }
+.btn-main { border: 0; border-radius: 6px; padding: 8px 14px; background: #cc0000; color: #fff; font-weight: 700; cursor: pointer; }
+.btn-main:disabled { opacity: .6; cursor: default; }
+.btn-main[hidden], .btn-sec[hidden] { display: none; }
+.scorebar { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; }
+#toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast-msg { background: #1a1a1a; color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+dialog { border: 0; border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); color: #1a1a1a; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px; cursor: pointer; border-radius: 6px; }
+.modal-close:hover { background: #f0f0f0; }
+.modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+.modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.modal-body .center { text-align: center; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.modal-actions .btn-main, .modal-actions .btn-sec { width: 100%; padding: 12px; font-size: 15px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 12px 0; }
+.stats-grid strong { display: block; font-size: 24px; }
+.stats-grid span { font-size: 11px; color: #6b6b6b; }
+.best-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.best-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; }
+.shake { animation: shake 300ms; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@media (min-width: 992px) {
+  body { padding-bottom: 0; }
+  .page { grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 16px; padding: 16px; }
+  .ad-side { display: flex; width: 300px; height: 600px; position: sticky; top: 16px; }
+  #ad-bottom { display: none; }
+}
+.controls { margin-bottom: 6px; }
+.levels button, .btn-sec { padding: 5px 9px; font-size: 13px; }
+.btn-main { padding: 6px 12px; font-size: 14px; }
+.scorebar { margin-bottom: 6px; min-height: 20px; }
+.scorebar .turn { border-bottom: 3px solid #cc0000; }
+.grid { --cols: 4; --rows: 3; --gap: 6px; --fixed: 300px;
+  --size: min(96px, calc((100vw - 16px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100vh - var(--fixed) - (var(--rows) - 1) * var(--gap)) / var(--rows)));
+  display: grid; grid-template-columns: repeat(var(--cols), var(--size)); gap: var(--gap); justify-content: center; perspective: 800px; }
+@supports (height: 100dvh) { .grid { --size: min(96px, calc((100vw - 16px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100dvh - var(--fixed) - (var(--rows) - 1) * var(--gap)) / var(--rows))); } }
+@media (min-width: 992px) { .grid { --fixed: 260px; --size: min(96px, calc((100vw - 640px) / var(--cols))); } }
+.card { width: var(--size); height: var(--size); padding: 0; border: 0; background: transparent; cursor: pointer; }
+.card .inner { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 250ms; }
+.card.open .inner, .card.matched .inner { transform: rotateY(180deg); }
+.card .face { position: absolute; inset: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card .back { background: #4a4a4a; color: #fff; font-size: calc(var(--size) * .4); font-weight: 700; }
+.card .front { background: #f3f3f3; border: 3px solid #c8c8c8; font-size: calc(var(--size) * .55); transform: rotateY(180deg); }
+.card.matched .front { border-color: #2e8b57; opacity: .75; }
+.stars { text-align: center; font-size: 30px; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+  <main class="game">
+    <header>
+      <h1>Jogo da Memória</h1>
+      <div class="header-btns">
+        <button id="btn-help" type="button" aria-label="Como jogar">?</button>
+        <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
+      </div>
+    </header>
+    <div class="controls">
+      <div id="levels" class="levels" role="radiogroup" aria-label="Nível">
+        <button type="button" role="radio" data-level="facil" aria-checked="true">Fácil</button>
+        <button type="button" role="radio" data-level="medio" aria-checked="false">Médio</button>
+        <button type="button" role="radio" data-level="dificil" aria-checked="false">Difícil</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div id="players" class="levels" role="radiogroup" aria-label="Jogadores">
+        <button type="button" role="radio" data-level="1" aria-checked="true">1 jogador</button>
+        <button type="button" role="radio" data-level="2" aria-checked="false">2 jogadores</button>
+      </div>
+      <button id="btn-new" type="button" class="btn-main">Novo jogo</button>
+    </div>
+    <div id="scorebar" class="scorebar"></div>
+    <div id="grid" class="grid" aria-label="Cartas"></div>
+
+  </main>
+  <aside id="ad-right" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+</div>
+<div id="ad-bottom" class="ad" data-ad-sizes="320x100,300x100"><span>Publicidade</span><small class="sz-lg">320x100</small><small class="sz-sm">300x100</small></div>
+<div id="toast" aria-live="polite"></div>
+<dialog id="result-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2 id="result-title"></h2>
+  <div id="result-content"></div>
+  <div id="result-actions" class="modal-actions"></div>
+</div></dialog>
+<dialog id="help-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2>Como jogar</h2>
+  <p>Encontre todos os pares de cartas iguais com o menor número de jogadas.</p>
+  <p>Em cada jogada você vira 2 cartas. Se forem iguais, ficam viradas para cima. Se forem diferentes, voltam a ficar para baixo depois de cerca de 1 segundo.</p>
+  <p>O cronômetro começa quando a primeira carta é virada.</p>
+  <p><strong>Estrelas:</strong> ⭐⭐⭐ até 1,5× o número de pares em jogadas; ⭐⭐ até 2,5×; ⭐ acima disso.</p>
+  <p><strong>2 jogadores:</strong> quem acerta um par joga de novo; vence quem encontrar mais pares.</p>
+
+</div></dialog>
+<script id="memoria-logic">
+const MEMORIA_CONFIG = { levels: { facil: { rows: 3, cols: 4 }, medio: { rows: 4, cols: 4 }, dificil: { rows: 4, cols: 6 } }, mismatchDelayMs: 1000 };
+const SYMBOLS = ['🐶', '🐱', '🐭', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵'];
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function makeDeck(pairs, rng) {
+  if (pairs > SYMBOLS.length) throw new Error('pares demais: ' + pairs);
+  const chosen = shuffle(SYMBOLS, rng).slice(0, pairs);
+  return shuffle(chosen.concat(chosen), rng);
+}
+function newGame(level, players, rng, config) {
+  const { rows, cols } = config.levels[level];
+  return {
+    level, cards: makeDeck(rows * cols / 2, rng).map(symbol => ({ symbol, matched: false })),
+    open: [], moves: 0, startedAt: null, finishedAt: null, players, current: 0, scores: [0, 0], status: 'playing'
+  };
+}
+function flip(state, index, now) {
+  const card = state.cards[index];
+  if (state.status !== 'playing' || state.open.length === 2 || state.open.includes(index) || !card || card.matched) {
+    return { state, event: 'ignored' };
+  }
+  const startedAt = state.startedAt === null ? now : state.startedAt;
+  if (state.open.length === 0) return { state: { ...state, startedAt, open: [index] }, event: 'opened' };
+  const first = state.open[0];
+  const moves = state.moves + 1;
+  if (state.cards[first].symbol === card.symbol) {
+    const cards = state.cards.map((c, i) => (i === first || i === index ? { ...c, matched: true } : c));
+    const scores = state.scores.slice();
+    scores[state.current] += 1;
+    const won = cards.every(c => c.matched);
+    return {
+      state: { ...state, cards, open: [], moves, startedAt, scores, status: won ? 'won' : 'playing', finishedAt: won ? now : null },
+      event: won ? 'won' : 'match'
+    };
+  }
+  return { state: { ...state, open: [first, index], moves, startedAt }, event: 'mismatch' };
+}
+function hideMismatch(state) {
+  if (state.open.length !== 2) return state;
+  const [a, b] = state.open;
+  if (state.cards[a].symbol === state.cards[b].symbol) return state;
+  return { ...state, open: [], current: state.players === 2 ? 1 - state.current : state.current };
+}
+function elapsedSeconds(state, now) {
+  if (state.startedAt === null) return 0;
+  return Math.floor(((state.finishedAt === null ? now : state.finishedAt) - state.startedAt) / 1000);
+}
+function starsFor(moves, pairs) {
+  if (moves <= 1.5 * pairs) return 3;
+  if (moves <= 2.5 * pairs) return 2;
+  return 1;
+}
+function winnerOf(state) {
+  if (state.scores[0] === state.scores[1]) return 'draw';
+  return state.scores[0] > state.scores[1] ? 0 : 1;
+}
+function updateBest(best, level, moves, seconds) {
+  const cur = best[level];
+  const isNew = !cur || moves < cur.moves || (moves === cur.moves && seconds < cur.seconds);
+  return { best: isNew ? { ...best, [level]: { moves, seconds } } : best, isNew };
+}
+const BEST_KEY = 'cnn-memoria:best';
+const LEVEL_KEY = 'cnn-memoria:level';
+const PLAYERS_KEY = 'cnn-memoria:players';
+function loadBest(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(BEST_KEY));
+    return p !== null && typeof p === 'object' && !Array.isArray(p) ? p : {};
+  } catch (e) { return {}; }
+}
+function saveBest(storage, best) {
+  try { storage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* storage indisponível */ }
+}
+function loadLevel(storage) {
+  try { const v = storage.getItem(LEVEL_KEY); return MEMORIA_CONFIG.levels[v] ? v : 'facil'; } catch (e) { return 'facil'; }
+}
+function saveLevel(storage, level) {
+  try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
+}
+function loadPlayers(storage) {
+  try { return Number(storage.getItem(PLAYERS_KEY)) === 2 ? 2 : 1; } catch (e) { return 1; }
+}
+function savePlayers(storage, n) {
+  try { storage.setItem(PLAYERS_KEY, String(n)); } catch (e) { /* storage indisponível */ }
+}
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') : m + ':' + String(sec).padStart(2, '0');
+}
+const LOGIC_EXPORTS = ['MEMORIA_CONFIG', 'SYMBOLS', 'mulberry32', 'shuffle', 'makeDeck', 'newGame', 'flip', 'hideMismatch', 'elapsedSeconds', 'starsFor', 'winnerOf', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'formatTime'];
+</script>
+<script id="memoria-ui">
+let storage;
+try { storage = window.localStorage; storage.getItem('cnn-probe'); }
+catch (e) {
+  const mem = {};
+  storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+}
+const $ = id => document.getElementById(id);
+const resultModal = $('result-modal');
+const helpModal = $('help-modal');
+function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
+function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+function requestRewardedAd() {
+  // TODO: integrar anúncio recompensado (GPT rewarded) aqui
+  return Promise.resolve(true);
+}
+function isTypingTarget(t) {
+  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+}
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+for (const d of [resultModal, helpModal]) {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+}
+$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+function bindLevels(container, current, onChange) {
+  const btns = [...container.querySelectorAll('button')];
+  function mark(level) { for (const b of btns) b.setAttribute('aria-checked', String(b.dataset.level === level)); }
+  mark(current);
+  for (const b of btns) b.addEventListener('click', () => { if (b.dataset.level !== container.dataset.value) { onChange(b.dataset.level, mark); } });
+  container.dataset.value = current;
+  return level => { container.dataset.value = level; mark(level); };
+}
+const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
+
+const cfg = MEMORIA_CONFIG;
+const firstVisit = storage.getItem(BEST_KEY) === null;
+let best = loadBest(storage);
+saveBest(storage, best);
+let level = loadLevel(storage);
+let players = loadPlayers(storage);
+let state = null;
+let pendingHide = null;
+let hiddenAt = null;
+let lastResult = null;
+const portrait = window.matchMedia('(max-width: 991px) and (orientation: portrait)');
+
+const setLevelMark = bindLevels($('levels'), level, (l) => {
+  if (!confirmLoss()) return;
+  level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
+});
+const setPlayersMark = bindLevels($('players'), String(players), (p) => {
+  if (!confirmLoss()) return;
+  players = Number(p); savePlayers(storage, players); setPlayersMark(p); newGameUI();
+});
+function confirmLoss() {
+  return !(state && state.status === 'playing' && state.moves > 0) || window.confirm(CONFIRM_MSG);
+}
+
+function newGameUI() {
+  clearTimeout(pendingHide); pendingHide = null;
+  state = newGame(level, players, Math.random, cfg);
+  render();
+}
+
+function render() {
+  const { rows, cols } = cfg.levels[state.level];
+  const total = rows * cols;
+  const c = state.level === 'dificil' && portrait.matches ? 4 : cols;
+  const grid = $('grid');
+  grid.style.setProperty('--cols', c);
+  grid.style.setProperty('--rows', total / c);
+  grid.textContent = '';
+  state.cards.forEach((card, i) => {
+    const isOpen = state.open.includes(i);
+    const b = el('button', { type: 'button', class: 'card' + (isOpen ? ' open' : '') + (card.matched ? ' matched' : ''),
+      'aria-label': isOpen || card.matched ? 'Carta ' + card.symbol : 'Carta virada para baixo' },
+      el('span', { class: 'inner' }, el('span', { class: 'face back', text: '?' }), el('span', { class: 'face front', text: card.symbol })));
+    b.addEventListener('click', () => onFlip(i));
+    grid.appendChild(b);
+  });
+  renderScore();
+}
+
+function renderScore() {
+  const bar = $('scorebar');
+  bar.textContent = '';
+  if (state.players === 1) {
+    bar.append(el('span', { text: 'Jogadas: ' + state.moves }), el('span', { id: 'time', text: 'Tempo: ' + formatTime(elapsedSeconds(state, Date.now())) }));
+  } else {
+    for (let p = 0; p < 2; p++) {
+      bar.appendChild(el('span', { class: state.current === p && state.status === 'playing' ? 'turn' : '', text: 'Jogador ' + (p + 1) + ': ' + state.scores[p] }));
+    }
+  }
+}
+
+function onFlip(i) {
+  if (anyModalOpen()) return;
+  const res = flip(state, i, Date.now());
+  if (res.event === 'ignored') return;
+  state = res.state;
+  render();
+  if (res.event === 'mismatch') {
+    const ref = state.cards;
+    pendingHide = setTimeout(() => {
+      if (state.cards !== ref) return;
+      state = hideMismatch(state); render();
+    }, cfg.mismatchDelayMs);
+  } else if (res.event === 'won') {
+    finish();
+  }
+}
+
+function finish() {
+  const seconds = elapsedSeconds(state, Date.now());
+  lastResult = { level: state.level, players: state.players, moves: state.moves, seconds, scores: state.scores, winner: winnerOf(state), isNew: false };
+  if (state.players === 1) {
+    const r = updateBest(best, state.level, state.moves, seconds);
+    best = r.best; lastResult.isNew = r.isNew;
+    saveBest(storage, best);
+  }
+  openResultModal(true);
+}
+
+function bestLine(l) {
+  const b = best[l];
+  return b ? b.moves + ' jogadas em ' + formatTime(b.seconds) : '—';
+}
+
+function openResultModal(won) {
+  const content = $('result-content');
+  const actions = $('result-actions');
+  content.textContent = ''; actions.textContent = '';
+  if (won && lastResult) {
+    const r = lastResult;
+    $('result-title').textContent = r.players === 1 ? 'Parabéns!' : r.winner === 'draw' ? 'Empate!' : 'Jogador ' + (r.winner + 1) + ' venceu!';
+    if (r.players === 1) {
+      const n = starsFor(r.moves, cfg.levels[r.level].rows * cfg.levels[r.level].cols / 2);
+      content.appendChild(el('p', { class: 'stars', 'aria-label': n + ' de 3 estrelas', text: '⭐'.repeat(n) }));
+      content.appendChild(el('p', { class: 'center', text: r.moves + ' jogadas em ' + formatTime(r.seconds) }));
+      if (r.isNew) content.appendChild(el('p', { class: 'center' }, el('strong', { text: 'Novo recorde!' })));
+      content.appendChild(el('p', { class: 'center', text: 'Recorde do nível: ' + bestLine(r.level) }));
+    } else {
+      content.appendChild(el('p', { class: 'center', text: 'Jogador 1: ' + r.scores[0] + ' pares — Jogador 2: ' + r.scores[1] + ' pares' }));
+    }
+    const again = el('button', { type: 'button', class: 'btn-main', text: 'Jogar de novo' });
+    again.addEventListener('click', () => { newGameUI(); closeModals(); });
+    actions.appendChild(again);
+  } else {
+    $('result-title').textContent = 'Estatísticas';
+    const ul = el('ul', { class: 'best-list' });
+    for (const [l, name] of [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']]) {
+      ul.appendChild(el('li', null, el('span', { text: name }), el('strong', { text: bestLine(l) })));
+    }
+    content.append(el('p', { class: 'center', text: 'Melhores partidas (1 jogador):' }), ul);
+  }
+  if (!resultModal.open) resultModal.showModal();
+}
+$('btn-stats').addEventListener('click', () => openResultModal(false));
+$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
+portrait.addEventListener('change', () => render());
+
+setInterval(() => {
+  if (state.startedAt !== null && state.finishedAt === null && document.visibilityState === 'visible') {
+    const t = $('time');
+    if (t) t.textContent = 'Tempo: ' + formatTime(elapsedSeconds(state, Date.now()));
+  }
+}, 500);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+  else if (hiddenAt !== null) {
+    if (state.startedAt !== null && state.finishedAt === null) state = { ...state, startedAt: state.startedAt + (Date.now() - hiddenAt) };
+    hiddenAt = null;
+  }
+});
+
+newGameUI();
+if (firstVisit) helpModal.showModal();
+</script>
+</body>
+</html>
