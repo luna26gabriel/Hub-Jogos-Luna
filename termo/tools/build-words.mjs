@@ -1,5 +1,5 @@
 // Gera as listas de palavras do jogo e injeta em termo/index.html.
-// Uso: node termo/tools/build-words.mjs [--regen-answers]
+// Uso: node termo/tools/build-words.mjs [--regen-answers [--force]]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,15 @@ export function buildValid(lexico, conj, icf) {
     if (ra !== rb) return ra < rb ? -1 : 1;
     return a < b ? -1 : a > b ? 1 : 0;
   });
+}
+
+export function buildDictionary(valid) {
+  const dict = new Map();
+  for (const w of valid) {
+    const key = normalizeWord(w);
+    if (!dict.has(key)) dict.set(key, w);
+  }
+  return dict;
 }
 
 export function selectAnswers(lexico, icf, count) {
@@ -86,7 +95,12 @@ function main() {
   const valid = buildValid(lexico, conj, icf);
 
   const answersFile = path.join(toolsDir, 'answers.txt');
-  if (!fs.existsSync(answersFile) || process.argv.includes('--regen-answers')) {
+  const regen = process.argv.includes('--regen-answers');
+  if (regen && fs.existsSync(answersFile) && !process.argv.includes('--force')) {
+    console.error('answers.txt já existe. Regerar embaralha a palavra de todos os dias seguintes; use --regen-answers --force só antes do lançamento.');
+    process.exit(1);
+  }
+  if (!fs.existsSync(answersFile) || regen) {
     const gen = seededShuffle(selectAnswers(lexico, icf, 1000), 20261205);
     fs.writeFileSync(answersFile, gen.join('\n') + '\n');
   }
@@ -101,6 +115,13 @@ function main() {
   if (missing.length) {
     console.error('Respostas fora da lista válida: ' + missing.join(', '));
     process.exit(1);
+  }
+
+  const firstForm = buildDictionary(valid);
+  const differing = answers.filter((w) => firstForm.get(normalizeWord(w)) !== w);
+  if (differing.length) {
+    console.warn('Aviso: respostas cuja forma difere da primeira forma em VALID (a interface usa a grafia da resposta): ' +
+      differing.map((w) => `${w} (VALID: ${firstForm.get(normalizeWord(w))})`).join(', '));
   }
 
   const htmlFile = path.join(toolsDir, '..', 'index.html');

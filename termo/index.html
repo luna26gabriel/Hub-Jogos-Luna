@@ -139,7 +139,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 <script id="termo-logic">
 const TERMO_CONFIG = { wordLength: 5, maxAttempts: 6, epoch: '2026-01-01', ads: { maxPerGame: 1, rowsPerAd: 1 } };
 function normalize(word) {
-  return String(word).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return String(word).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 function buildDictionary(valid) {
   const dict = new Map();
@@ -147,6 +147,11 @@ function buildDictionary(valid) {
     const key = normalize(w);
     if (!dict.has(key)) dict.set(key, w);
   }
+  return dict;
+}
+function dictionaryFor(valid, answer) {
+  const dict = buildDictionary(valid);
+  dict.set(normalize(answer), answer);
   return dict;
 }
 function scoreGuess(guess, answer) {
@@ -278,7 +283,7 @@ function loadState(storage, today) {
 function saveState(storage, state) {
   try { storage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState'];
+const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'dictionaryFor', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState'];
 </script>
 <script id="termo-ui">
 let storage;
@@ -289,7 +294,7 @@ catch (e) {
 }
 const today = dayIndex(new Date(), TERMO_CONFIG.epoch);
 const answer = answerForDay(ANSWERS, today);
-const dict = buildDictionary(VALID);
+const dict = dictionaryFor(VALID, answer);
 const firstVisit = storage.getItem('cnn-termo:stats') === null;
 let state = loadState(storage, today);
 let stats = loadStats(storage);

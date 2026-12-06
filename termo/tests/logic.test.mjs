@@ -137,3 +137,27 @@ test('loadState restaura hoje e descarta ontem', () => {
   assert.equal(L.loadStats(st).wins, 1);
   assert.ok('cnn-termo:state' in mem && 'cnn-termo:stats' in mem);
 });
+
+test('dictionaryFor: a grafia da resposta vence a forma mais frequente', () => {
+  const L = loadLogic();
+  const cfg = L.TERMO_CONFIG;
+  const plain = L.buildDictionary(['louca', 'louça']);
+  assert.equal(L.submitGuess(L.newGameState(0), 'louca', plain, 'louça', cfg).state.guesses[0], 'louca');
+  const dict = L.dictionaryFor(['louca', 'louça'], 'louça');
+  const r = L.submitGuess(L.newGameState(0), 'louca', dict, 'louça', cfg);
+  assert.deepEqual(r.state.guesses, ['louça']);
+  assert.equal(r.state.status, 'won');
+  assert.equal(L.dictionaryFor(['louca'], 'louça').get('louca'), 'louça');
+});
+
+test('acertar na última linha permitida resulta em won, não lost', () => {
+  const L = loadLogic();
+  const cfg = L.TERMO_CONFIG;
+  const dict = L.buildDictionary(['termo', 'mundo', 'livro', 'nunca', 'tempo', 'coisa', 'saúde']);
+  let s = L.newGameState(0);
+  for (const w of ['termo', 'mundo', 'livro', 'nunca', 'tempo']) s = L.submitGuess(s, w, dict, 'saúde', cfg).state;
+  assert.equal(s.status, 'playing');
+  s = L.submitGuess(s, 'saude', dict, 'saúde', cfg).state;
+  assert.equal(s.status, 'won');
+  assert.equal(s.guesses.length, 6);
+});
