@@ -105,7 +105,75 @@ function applyAdReward(state, config) {
   if (!canWatchAd(state, config)) return state;
   return { ...state, adRetriesUsed: state.adRetriesUsed + 1, status: 'playing' };
 }
-const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward'];
+function emptyStats() {
+  return { played: 0, wins: 0, currentStreak: 0, maxStreak: 0, lastWinDay: null, lastPlayedDay: null, distribution: {} };
+}
+function recordResult(stats, day, attempts) {
+  if (stats.lastPlayedDay === day) return stats;
+  const won = attempts !== null;
+  const currentStreak = won ? (stats.lastWinDay === day - 1 ? stats.currentStreak + 1 : 1) : 0;
+  const distribution = { ...stats.distribution };
+  if (won) distribution[String(attempts)] = (distribution[String(attempts)] || 0) + 1;
+  return {
+    played: stats.played + 1,
+    wins: stats.wins + (won ? 1 : 0),
+    currentStreak,
+    maxStreak: Math.max(stats.maxStreak, currentStreak),
+    lastWinDay: won ? day : stats.lastWinDay,
+    lastPlayedDay: day,
+    distribution
+  };
+}
+function displayedStreak(stats, today) {
+  if (stats.lastWinDay === null || stats.lastWinDay < today - 1) return 0;
+  return stats.currentStreak;
+}
+function syncStats(state, stats) {
+  if ((state.status === 'won' || state.status === 'lost') && !state.recorded) {
+    const attempts = state.status === 'won' ? state.guesses.length : null;
+    return {
+      state: { ...state, statsBefore: stats, recorded: true },
+      stats: recordResult(stats, state.day, attempts)
+    };
+  }
+  if (state.status === 'playing' && state.recorded) {
+    return { state: { ...state, recorded: false, statsBefore: null }, stats: state.statsBefore || stats };
+  }
+  return { state, stats };
+}
+const STATS_KEY = 'cnn-termo:stats';
+const STATE_KEY = 'cnn-termo:state';
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+function loadStats(storage) {
+  try {
+    const parsed = JSON.parse(storage.getItem(STATS_KEY));
+    if (!isPlainObject(parsed)) return emptyStats();
+    const stats = { ...emptyStats(), ...parsed };
+    if (!isPlainObject(stats.distribution)) stats.distribution = {};
+    return stats;
+  } catch (e) {
+    return emptyStats();
+  }
+}
+function saveStats(storage, stats) {
+  try { storage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* storage indisponível */ }
+}
+function loadState(storage, today) {
+  try {
+    const parsed = JSON.parse(storage.getItem(STATE_KEY));
+    if (isPlainObject(parsed) && parsed.day === today && Array.isArray(parsed.guesses) &&
+        ['playing', 'won', 'lost'].includes(parsed.status)) {
+      return { ...newGameState(today), ...parsed };
+    }
+  } catch (e) { /* cai no padrão */ }
+  return newGameState(today);
+}
+function saveState(storage, state) {
+  try { storage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { /* storage indisponível */ }
+}
+const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState'];
 </script>
 <script id="termo-ui"></script>
 </body>

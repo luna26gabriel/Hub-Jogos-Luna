@@ -78,3 +78,62 @@ describe('estado da partida', () => {
     assert.equal(L.applyAdReward(w, cfg), w);
   });
 });
+
+test('recordResult: vitórias, sequência, derrota, buraco', () => {
+  let s = L.recordResult(L.emptyStats(), 10, 3);
+  assert.deepEqual(s, { played: 1, wins: 1, currentStreak: 1, maxStreak: 1, lastWinDay: 10, lastPlayedDay: 10, distribution: { '3': 1 } });
+  s = L.recordResult(s, 11, 7);   assert.equal(s.currentStreak, 2); assert.equal(s.distribution['7'], 1);
+  assert.equal(L.recordResult(s, 11, 2), s);              // idempotente no mesmo dia
+  s = L.recordResult(s, 13, null); assert.equal(s.currentStreak, 0); assert.equal(s.maxStreak, 2); assert.equal(s.played, 3);
+  s = L.recordResult(s, 14, 4);   s = L.recordResult(s, 16, 4); assert.equal(s.currentStreak, 1);
+  assert.equal(L.displayedStreak(s, 17), 1); assert.equal(L.displayedStreak(s, 18), 0);
+});
+test('recordResult não altera a entrada', () => {
+  const s0 = L.emptyStats();
+  const s1 = L.recordResult(s0, 1, 2);
+  assert.deepEqual(s0, L.emptyStats());
+  assert.notEqual(s1.distribution, s0.distribution);
+});
+test('syncStats: perder → anúncio → ganhar conta 1 jogo e 1 vitória', () => {
+  let state = { ...L.newGameState(5), status: 'lost', guesses: Array(6).fill('termo') };
+  let r = L.syncStats(state, L.emptyStats());
+  assert.equal(r.stats.played, 1); assert.equal(r.stats.wins, 0);
+  r = L.syncStats({ ...r.state, status: 'playing', adRetriesUsed: 1 }, r.stats);
+  assert.equal(r.stats.played, 0);
+  r = L.syncStats({ ...r.state, status: 'won', guesses: Array(7).fill('termo') }, r.stats);
+  assert.equal(r.stats.played, 1); assert.equal(r.stats.wins, 1); assert.equal(r.stats.distribution['7'], 1);
+  assert.equal(L.syncStats(r.state, r.stats).stats, r.stats);
+});
+test('syncStats não muda partida em andamento', () => {
+  const state = L.newGameState(2); const stats = L.emptyStats();
+  const r = L.syncStats(state, stats);
+  assert.equal(r.state, state); assert.equal(r.stats, stats);
+});
+test('storage corrompido, ausente ou que lança erro', () => {
+  const bad = { getItem: () => '{oops', setItem() {} };
+  const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.deepEqual(L.loadStats(bad), L.emptyStats());
+  assert.deepEqual(L.loadState(boom, 3), L.newGameState(3));
+  assert.doesNotThrow(() => L.saveStats(boom, L.emptyStats()));
+  assert.deepEqual(L.loadStats(null), L.emptyStats());
+  assert.deepEqual(L.loadState(undefined, 3), L.newGameState(3));
+  assert.doesNotThrow(() => L.saveState(null, L.newGameState(3)));
+});
+test('load valida formato dos dados', () => {
+  const mk = v => ({ getItem: () => JSON.stringify(v), setItem() {} });
+  assert.deepEqual(L.loadStats(mk([1])), L.emptyStats());
+  assert.deepEqual(L.loadStats(mk({ played: 4, distribution: 5 })), { ...L.emptyStats(), played: 4 });
+  assert.deepEqual(L.loadState(mk({ day: 3, guesses: 'x', status: 'playing' }), 3), L.newGameState(3));
+  assert.deepEqual(L.loadState(mk({ day: 3, guesses: [], status: 'weird' }), 3), L.newGameState(3));
+  assert.deepEqual(L.loadState(mk(null), 3), L.newGameState(3));
+});
+test('loadState restaura hoje e descarta ontem', () => {
+  const mem = {}; const st = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+  const s = { ...L.newGameState(3), guesses: ['termo'] };
+  L.saveState(st, s);
+  assert.deepEqual(L.loadState(st, 3), s);
+  assert.deepEqual(L.loadState(st, 4), L.newGameState(4));
+  L.saveStats(st, L.recordResult(L.emptyStats(), 3, 2));
+  assert.equal(L.loadStats(st).wins, 1);
+  assert.ok('cnn-termo:state' in mem && 'cnn-termo:stats' in mem);
+});
