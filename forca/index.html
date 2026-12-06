@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forca</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff; color: #1a1a1a; overflow-x: hidden; padding-bottom: 116px; }
+button { font: inherit; color: inherit; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100vw; }
+.ad { background: #e5e5e5; color: #6b6b6b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; text-align: center; }
+.ad small { font-size: 11px; }
+.ad-side { display: none; }
+#ad-bottom { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 320px; height: 100px; z-index: 5; }
+.sz-sm { display: none; }
+@media (max-width: 339px) { #ad-bottom { width: 300px; } .sz-lg { display: none; } .sz-sm { display: block; } }
+.game { width: 100%; max-width: 500px; margin: 0 auto; padding: 0 8px 8px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #cc0000; padding: 8px 0; margin-bottom: 8px; }
+header h1 { font-size: 22px; margin: 0; }
+header button { font-size: 20px; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+header button:hover { background: #f0f0f0; }
+.header-btns { display: flex; gap: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.levels { display: flex; gap: 4px; }
+.levels button, .btn-sec { border: 1px solid #c8c8c8; background: #fff; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.levels button[aria-checked="true"], .btn-sec[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-sec:disabled { opacity: .45; cursor: default; }
+.btn-main { border: 0; border-radius: 6px; padding: 8px 14px; background: #cc0000; color: #fff; font-weight: 700; cursor: pointer; }
+.btn-main:disabled { opacity: .6; cursor: default; }
+.btn-main[hidden], .btn-sec[hidden] { display: none; }
+.scorebar { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; }
+#toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast-msg { background: #1a1a1a; color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+dialog { border: 0; border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); color: #1a1a1a; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px; cursor: pointer; border-radius: 6px; }
+.modal-close:hover { background: #f0f0f0; }
+.modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+.modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.modal-body .center { text-align: center; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.modal-actions .btn-main, .modal-actions .btn-sec { width: 100%; padding: 12px; font-size: 15px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 12px 0; }
+.stats-grid strong { display: block; font-size: 24px; }
+.stats-grid span { font-size: 11px; color: #6b6b6b; }
+.best-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.best-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; }
+.shake { animation: shake 300ms; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@media (min-width: 992px) {
+  body { padding-bottom: 0; }
+  .page { grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 16px; padding: 16px; }
+  .ad-side { display: flex; width: 300px; height: 600px; position: sticky; top: 16px; }
+  #ad-bottom { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+  <main class="game">
+    <header>
+      <h1>Forca</h1>
+      <div class="header-btns">
+        <button id="btn-help" type="button" aria-label="Como jogar">?</button>
+        <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
+      </div>
+    </header>
+<div id="stub"></div>
+
+  </main>
+  <aside id="ad-right" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+</div>
+<div id="ad-bottom" class="ad" data-ad-sizes="320x100,300x100"><span>Publicidade</span><small class="sz-lg">320x100</small><small class="sz-sm">300x100</small></div>
+<div id="toast" aria-live="polite"></div>
+<dialog id="result-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2 id="result-title"></h2>
+  <div id="result-content"></div>
+  <div id="result-actions" class="modal-actions"></div>
+</div></dialog>
+<dialog id="help-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2>Como jogar</h2>
+<p>stub</p>
+
+</div></dialog>
+<script id="forca-data">
+// Palavras da forca, por categoria. Revisar antes de publicar (grafia, palavras ofensivas, marcas).
+const WORDS = [
+  { category: 'Fruta', words: ['MAÇÃ', 'BANANA', 'LARANJA', 'ABACAXI', 'MELANCIA', 'MORANGO', 'MANGA', 'PÊRA', 'LIMÃO', 'MAMÃO', 'GOIABA', 'ACEROLA', 'JABUTICABA', 'CAJU', 'PITANGA', 'AMORA', 'FRAMBOESA', 'KIWI', 'MARACUJÁ', 'TANGERINA', 'CARAMBOLA', 'ABACATE', 'PÊSSEGO', 'CEREJA', 'AMEIXA', 'GRAVIOLA', 'CUPUAÇU', 'JACA'] },
+  { category: 'Animal', words: ['CACHORRO', 'GATO', 'CAVALO', 'ELEFANTE', 'GIRAFA', 'LEÃO', 'TIGRE', 'MACACO', 'JACARÉ', 'BORBOLETA', 'TARTARUGA', 'GOLFINHO', 'COELHO', 'PAPAGAIO', 'BEIJA-FLOR', 'TAMANDUÁ', 'ONÇA-PINTADA', 'URSO', 'LOBO', 'RAPOSA', 'CAMELO', 'PINGUIM', 'TUCANO', 'CAPIVARA', 'BICHO-PREGUIÇA', 'ARARA', 'COBRA', 'BALEIA', 'TUBARÃO'] },
+  { category: 'País', words: ['BRASIL', 'ARGENTINA', 'PORTUGAL', 'ALEMANHA', 'FRANÇA', 'ITÁLIA', 'ESPANHA', 'JAPÃO', 'CHINA', 'CANADÁ', 'MÉXICO', 'URUGUAI', 'PARAGUAI', 'COLÔMBIA', 'EGITO', 'ÍNDIA', 'RÚSSIA', 'COSTA RICA', 'ESTADOS UNIDOS', 'ARÁBIA SAUDITA', 'NOVA ZELÂNDIA', 'COREIA DO SUL', 'ÁFRICA DO SUL', 'CHILE', 'BOLÍVIA', 'EQUADOR', 'HOLANDA', 'SUÍÇA', 'GRÉCIA'] },
+  { category: 'Cidade brasileira', words: ['SÃO PAULO', 'RIO DE JANEIRO', 'SALVADOR', 'BRASÍLIA', 'FORTALEZA', 'CURITIBA', 'RECIFE', 'MANAUS', 'BELÉM', 'GOIÂNIA', 'PORTO ALEGRE', 'BELO HORIZONTE', 'NATAL', 'MACEIÓ', 'FLORIANÓPOLIS', 'CAMPINAS', 'SANTOS', 'VITÓRIA', 'CUIABÁ', 'ARACAJU', 'PALMAS', 'TERESINA', 'JOÃO PESSOA', 'CAMPO GRANDE', 'PORTO VELHO', 'RIO BRANCO', 'BOA VISTA', 'MACAPÁ', 'OLINDA', 'GRAMADO'] },
+  { category: 'Profissão', words: ['MÉDICO', 'PROFESSOR', 'ENGENHEIRO', 'ADVOGADO', 'PEDREIRO', 'PADEIRO', 'BOMBEIRO', 'POLICIAL', 'DENTISTA', 'ARQUITETO', 'MOTORISTA', 'COZINHEIRO', 'JORNALISTA', 'PINTOR', 'MECÂNICO', 'ENFERMEIRO', 'PILOTO', 'FAZENDEIRO', 'CIENTISTA', 'ELETRICISTA', 'VETERINÁRIO', 'FOTÓGRAFO', 'SECRETÁRIA', 'PROGRAMADOR', 'GARÇOM', 'CARTEIRO', 'JARDINEIRO', 'BIBLIOTECÁRIO', 'PSICÓLOGO', 'CABELEIREIRO'] },
+  { category: 'Esporte', words: ['FUTEBOL', 'VÔLEI', 'BASQUETE', 'NATAÇÃO', 'TÊNIS', 'ATLETISMO', 'GINÁSTICA', 'CICLISMO', 'BOXE', 'JUDÔ', 'KARATÊ', 'SURFE', 'SKATE', 'HANDEBOL', 'RUGBI', 'BEISEBOL', 'GOLFE', 'ESGRIMA', 'REMO', 'CANOAGEM', 'HIPISMO', 'MARATONA', 'TÊNIS DE MESA', 'FUTSAL', 'VÔLEI DE PRAIA', 'PATINAÇÃO', 'ESCALADA', 'TRIATLO', 'ARCO E FLECHA'] },
+  { category: 'Objeto da casa', words: ['GELADEIRA', 'FOGÃO', 'SOFÁ', 'CADEIRA', 'MESA', 'TELEVISÃO', 'ARMÁRIO', 'ESPELHO', 'TRAVESSEIRO', 'COBERTOR', 'PANELA', 'VASSOURA', 'ABAJUR', 'CORTINA', 'TAPETE', 'LIQUIDIFICADOR', 'MICRO-ONDAS', 'GUARDA-ROUPA', 'GUARDA-CHUVA', 'CAMA', 'JANELA', 'PORTA', 'RELÓGIO', 'VENTILADOR', 'TORNEIRA', 'CHUVEIRO', 'ESCOVA', 'LIXEIRA', 'ESTANTE', 'COMPUTADOR'] },
+  { category: 'Comida', words: ['ARROZ', 'FEIJÃO', 'MACARRÃO', 'LASANHA', 'PIZZA', 'HAMBÚRGUER', 'FEIJOADA', 'PÃO DE QUEIJO', 'BRIGADEIRO', 'COXINHA', 'PASTEL', 'TAPIOCA', 'ACARAJÉ', 'FAROFA', 'SALADA', 'OMELETE', 'SOPA', 'CHURRASCO', 'BOLO', 'PUDIM', 'SORVETE', 'CHOCOLATE', 'PIPOCA', 'BATATA FRITA', 'STROGONOFF', 'MOQUECA', 'ESFIHA', 'QUIBE', 'CARNE ASSADA', 'PAMONHA'] },
+  { category: 'Instrumento musical', words: ['VIOLÃO', 'GUITARRA', 'PIANO', 'BATERIA', 'FLAUTA', 'TROMPETE', 'VIOLINO', 'SAXOFONE', 'ACORDEÃO', 'CAVAQUINHO', 'PANDEIRO', 'TAMBORIM', 'SANFONA', 'TROMBONE', 'CLARINETE', 'HARPA', 'VIOLONCELO', 'CONTRABAIXO', 'OCARINA', 'ZABUMBA', 'ATABAQUE', 'BERIMBAU', 'SURDO', 'CUÍCA', 'REPIQUE', 'TECLADO', 'GAITA', 'FAGOTE', 'TRIÂNGULO', 'XILOFONE'] },
+  { category: 'Meio de transporte', words: ['BICICLETA', 'ÔNIBUS', 'CARRO', 'MOTOCICLETA', 'AVIÃO', 'TREM', 'METRÔ', 'BARCO', 'NAVIO', 'HELICÓPTERO', 'CAMINHÃO', 'PATINETE', 'LANCHA', 'VELEIRO', 'TÁXI', 'BONDE', 'FOGUETE', 'SUBMARINO', 'BALÃO', 'JANGADA', 'CANOA', 'TRATOR', 'AMBULÂNCIA', 'TELEFÉRICO', 'MONOCICLO', 'TRICICLO', 'LOTAÇÃO', 'DIRIGÍVEL', 'TRENÓ', 'BALSA'] }
+];
+</script>
+<script id="forca-logic">
+const FORCA_CONFIG = { maxErrors: 6, guessPenalty: 2, hintCost: 1, recentSize: 30, ads: { maxPerGame: 1, errorsPerAd: 1 } };
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function normalizeLetter(ch) {
+  return String(ch).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+}
+function isGuessable(ch) {
+  return /^[A-Z]$/.test(normalizeLetter(ch));
+}
+function newGame(entry) {
+  return { word: entry.word, category: entry.category, guessed: [], errors: 0, status: 'playing', adsUsed: 0, revealed: false, recorded: false };
+}
+function maskWord(word, guessed) {
+  return [...word].map(ch => (ch === ' ' || ch === '-' ? ch : guessed.includes(normalizeLetter(ch)) ? ch : null));
+}
+function isSolved(word, guessed) {
+  return maskWord(word, guessed).every(x => x !== null);
+}
+function hiddenLetters(word, guessed) {
+  const out = [];
+  for (const ch of word) {
+    if (!isGuessable(ch)) continue;
+    const n = normalizeLetter(ch);
+    if (!guessed.includes(n) && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+function pickEntry(words, rng, recent) {
+  const all = words.flatMap(c => c.words.map(word => ({ category: c.category, word })));
+  const fresh = all.filter(e => !recent.includes(e.word));
+  const pool = fresh.length ? fresh : all;
+  return pool[Math.floor(rng() * pool.length)];
+}
+function guessLetter(state, ch, config) {
+  if (state.status !== 'playing') return { state, result: 'over' };
+  if (!isGuessable(ch)) return { state, result: 'invalid' };
+  const n = normalizeLetter(ch);
+  if (state.guessed.includes(n)) return { state, result: 'repeat' };
+  const guessed = state.guessed.concat(n);
+  const hit = [...state.word].some(c => isGuessable(c) && normalizeLetter(c) === n);
+  const errors = hit ? state.errors : state.errors + 1;
+  let status = 'playing';
+  if (isSolved(state.word, guessed)) status = 'won';
+  else if (errors >= config.maxErrors) status = 'lost';
+  return { state: { ...state, guessed, errors, status }, result: hit ? 'hit' : 'miss' };
+}
+function lettersOnly(s) {
+  return [...String(s)].filter(isGuessable).map(normalizeLetter).join('');
+}
+function guessWord(state, attempt, config) {
+  if (state.status !== 'playing') return { state, result: 'over' };
+  const a = lettersOnly(attempt);
+  if (!a) return { state, result: 'invalid' };
+  if (a === lettersOnly(state.word)) {
+    const guessed = [...new Set(state.guessed.concat(hiddenLetters(state.word, state.guessed)))];
+    return { state: { ...state, guessed, status: 'won' }, result: 'won' };
+  }
+  const errors = Math.min(config.maxErrors, state.errors + config.guessPenalty);
+  return { state: { ...state, errors, status: errors >= config.maxErrors ? 'lost' : 'playing' }, result: 'miss' };
+}
+function canHint(state, config) {
+  return state.status === 'playing' && state.errors + config.hintCost < config.maxErrors;
+}
+function useHint(state, rng, config) {
+  if (!canHint(state, config)) return { state, letter: null };
+  const hidden = hiddenLetters(state.word, state.guessed);
+  if (!hidden.length) return { state, letter: null };
+  const letter = hidden[Math.floor(rng() * hidden.length)];
+  const guessed = state.guessed.concat(letter);
+  return {
+    state: { ...state, guessed, errors: state.errors + config.hintCost, status: isSolved(state.word, guessed) ? 'won' : 'playing' },
+    letter
+  };
+}
+function canWatchAd(state, config) {
+  return state.status === 'lost' && !state.revealed && state.adsUsed < config.ads.maxPerGame;
+}
+function applyAdReward(state, config) {
+  if (!canWatchAd(state, config)) return state;
+  return { ...state, errors: config.maxErrors - config.ads.errorsPerAd, status: 'playing', adsUsed: state.adsUsed + 1 };
+}
+function giveUp(state) {
+  return state.status === 'lost' ? { ...state, revealed: true } : state;
+}
+function isFinal(state, config) {
+  return state.status === 'won' || (state.status === 'lost' && !canWatchAd(state, config));
+}
+function emptyStats() {
+  return { played: 0, wins: 0, currentStreak: 0, maxStreak: 0 };
+}
+function recordResult(stats, won) {
+  const currentStreak = won ? stats.currentStreak + 1 : 0;
+  return { played: stats.played + 1, wins: stats.wins + (won ? 1 : 0), currentStreak, maxStreak: Math.max(stats.maxStreak, currentStreak) };
+}
+function syncStats(state, stats, config) {
+  if (isFinal(state, config) && !state.recorded) {
+    return { state: { ...state, recorded: true }, stats: recordResult(stats, state.status === 'won') };
+  }
+  return { state, stats };
+}
+const STATS_KEY = 'cnn-forca:stats';
+const GAME_KEY = 'cnn-forca:game';
+const RECENT_KEY = 'cnn-forca:recent';
+function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function loadStats(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(STATS_KEY));
+    return isPlainObject(p) ? { ...emptyStats(), ...p } : emptyStats();
+  } catch (e) { return emptyStats(); }
+}
+function saveStats(storage, stats) {
+  try { storage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* storage indisponível */ }
+}
+function loadGame(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(GAME_KEY));
+    if (isPlainObject(p) && typeof p.word === 'string' && typeof p.category === 'string' && Array.isArray(p.guessed) &&
+        typeof p.errors === 'number' && ['playing', 'won', 'lost'].includes(p.status)) {
+      return { ...newGame(p), ...p };
+    }
+  } catch (e) { /* cai no padrão */ }
+  return null;
+}
+function saveGame(storage, state) {
+  try { storage.setItem(GAME_KEY, JSON.stringify(state)); } catch (e) { /* storage indisponível */ }
+}
+function loadRecent(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(RECENT_KEY));
+    return Array.isArray(p) ? p.filter(x => typeof x === 'string') : [];
+  } catch (e) { return []; }
+}
+function pushRecent(storage, word, config) {
+  const next = loadRecent(storage).concat(word).slice(-config.recentSize);
+  try { storage.setItem(RECENT_KEY, JSON.stringify(next)); } catch (e) { /* storage indisponível */ }
+}
+const LOGIC_EXPORTS = ['WORDS', 'FORCA_CONFIG', 'mulberry32', 'normalizeLetter', 'isGuessable', 'newGame', 'maskWord', 'isSolved', 'hiddenLetters', 'pickEntry', 'guessLetter', 'guessWord', 'canHint', 'useHint', 'canWatchAd', 'applyAdReward', 'giveUp', 'isFinal', 'emptyStats', 'recordResult', 'syncStats', 'loadStats', 'saveStats', 'loadGame', 'saveGame', 'loadRecent', 'pushRecent'];
+</script>
+<script id="forca-ui">
+let storage;
+try { storage = window.localStorage; storage.getItem('cnn-probe'); }
+catch (e) {
+  const mem = {};
+  storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+}
+const $ = id => document.getElementById(id);
+const resultModal = $('result-modal');
+const helpModal = $('help-modal');
+function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
+function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+function requestRewardedAd() {
+  // TODO: integrar anúncio recompensado (GPT rewarded) aqui
+  return Promise.resolve(true);
+}
+function isTypingTarget(t) {
+  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+}
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+for (const d of [resultModal, helpModal]) {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+}
+$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+function bindLevels(container, current, onChange) {
+  const btns = [...container.querySelectorAll('button')];
+  function mark(level) { for (const b of btns) b.setAttribute('aria-checked', String(b.dataset.level === level)); }
+  mark(current);
+  for (const b of btns) b.addEventListener('click', () => { if (b.dataset.level !== container.dataset.value) { onChange(b.dataset.level, mark); } });
+  container.dataset.value = current;
+  return level => { container.dataset.value = level; mark(level); };
+}
+const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
+
+
+</script>
+</body>
+</html>

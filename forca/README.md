@@ -1,3 +1,5 @@
 # Forca
 
-Em breve: Forca. Pasta independente, ver README da raiz.
+Jogo da forca em um único `index.html`. Pasta independente, ver README da raiz.
+
+Testes: `node --test forca/tests/`
