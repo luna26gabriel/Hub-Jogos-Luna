@@ -56,6 +56,25 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   .ad-side { display: flex; width: 300px; height: 600px; position: sticky; top: 16px; }
   #ad-bottom { display: none; }
 }
+#figure { display: block; margin: 0 auto 4px; height: min(150px, 18dvh); width: auto; }
+@supports not (height: 1dvh) { #figure { height: min(150px, 18vh); } }
+@media (min-width: 992px) { #figure { height: 180px; } }
+.info { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 14px; }
+.word { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 5px; min-height: 40px; margin-bottom: 10px; }
+.word .ch { width: 26px; height: 36px; border-bottom: 3px solid #1a1a1a; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+.word .ch.sep { border-bottom: 0; width: 14px; }
+.word .ch.red { color: #cc0000; }
+#keyboard { display: flex; flex-direction: column; gap: 5px; align-items: center; margin-bottom: 8px; }
+.krow { display: flex; gap: 4px; width: 100%; justify-content: center; }
+.key { flex: 1 1 0; max-width: 40px; height: clamp(34px, 6dvh, 42px); border: 0; border-radius: 4px; background: #d3d6da; font-weight: 700; font-size: 15px; cursor: pointer; padding: 0; }
+.key:disabled { cursor: default; }
+.key.hit { background: #2e8b57; color: #fff; }
+.key.miss { background: #6b6b6b; color: #fff; }
+.actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.guess-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.guess-form[hidden] { display: none; }
+.guess-form input { flex: 1 1 140px; min-width: 0; padding: 8px; font-size: 16px; text-transform: uppercase; border: 1px solid #8a8a8a; border-radius: 6px; }
+.guess-form small { flex: 1 0 100%; color: #6b6b6b; }
 </style>
 </head>
 <body>
@@ -69,7 +88,29 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
         <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
       </div>
     </header>
-<div id="stub"></div>
+    <svg id="figure" viewBox="0 0 120 140" role="img" aria-label="Boneco da forca">
+      <g fill="none" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round">
+        <path d="M10 134H70M25 134V10H85V28"/>
+        <circle id="part-0" cx="85" cy="40" r="12"/>
+        <path id="part-1" d="M85 52V92"/>
+        <path id="part-2" d="M85 62L68 80"/>
+        <path id="part-3" d="M85 62L102 80"/>
+        <path id="part-4" d="M85 92L70 118"/>
+        <path id="part-5" d="M85 92L100 118"/>
+      </g>
+    </svg>
+    <p class="info"><span>Dica: <strong id="category"></strong></span><span id="errors"></span></p>
+    <div id="word" class="word" aria-label="Palavra secreta"></div>
+    <div id="keyboard" aria-label="Teclado"></div>
+    <div class="actions">
+      <button id="btn-guess" type="button" class="btn-sec">Chutar a palavra</button>
+      <button id="btn-hint" type="button" class="btn-sec">Dica (custa 1 erro)</button>
+    </div>
+    <form id="guess-form" class="guess-form" hidden>
+      <input id="guess-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Palavra inteira" placeholder="Digite a palavra">
+      <button type="submit" class="btn-main">Chutar</button>
+      <small>Errar custa 2 partes do boneco</small>
+    </form>
 
   </main>
   <aside id="ad-right" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
@@ -85,7 +126,13 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 <dialog id="help-modal"><div class="modal-body">
   <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
   <h2>Como jogar</h2>
-<p>stub</p>
+  <p>Descubra a palavra secreta antes que o boneco fique completo. A categoria é a dica.</p>
+  <p>Escolha letras no teclado da tela ou do computador. Se a letra estiver na palavra, ela aparece em todos os lugares; se não, uma parte do boneco é desenhada.</p>
+  <p>São 6 erros: cabeça, tronco, braços e pernas. No 6º erro você perde.</p>
+  <p>O teclado só tem letras sem acento: o <strong>A</strong> revela A, Á, Â, Ã e À, e o <strong>C</strong> revela C e Ç.</p>
+  <p>Espaços e hífens já aparecem. Uma letra repetida não custa outro erro.</p>
+  <p><strong>Chutar a palavra:</strong> acertou, venceu; errou, perde 2 partes do boneco.</p>
+  <p><strong>Dica:</strong> revela uma letra e custa 1 erro (indisponível com 5 erros).</p>
 
 </div></dialog>
 <script id="forca-data">
@@ -297,7 +344,143 @@ function bindLevels(container, current, onChange) {
 }
 const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
 
+const cfg = FORCA_CONFIG;
+const firstVisit = storage.getItem(STATS_KEY) === null;
+let stats = loadStats(storage);
+function startNew() {
+  const entry = pickEntry(WORDS, Math.random, loadRecent(storage));
+  pushRecent(storage, entry.word, cfg);
+  return newGame(entry);
+}
+let state = loadGame(storage) || startNew();
+let adBusy = false;
+const LETTERS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
+function commit(next) {
+  const prev = state.status;
+  const synced = syncStats(next, stats, cfg);
+  state = synced.state;
+  stats = synced.stats;
+  saveGame(storage, state);
+  saveStats(storage, stats);
+  render();
+  if (prev === 'playing' && state.status !== 'playing') openResultModal();
+}
+
+function render() {
+  const final = isFinal(state, cfg);
+  for (let i = 0; i < 6; i++) $('part-' + i).style.display = state.errors > i ? '' : 'none';
+  $('category').textContent = state.category;
+  $('errors').textContent = 'Erros: ' + state.errors + '/' + cfg.maxErrors;
+  const showAll = state.status === 'lost' && final;
+  const wordEl = $('word');
+  wordEl.textContent = '';
+  const mask = maskWord(state.word, state.guessed);
+  [...state.word].forEach((ch, i) => {
+    const sep = ch === ' ' || ch === '-';
+    const shown = mask[i] !== null ? mask[i] : (showAll ? ch : '');
+    const cls = 'ch' + (sep ? ' sep' : '') + (mask[i] === null && showAll ? ' red' : '');
+    wordEl.appendChild(el('div', { class: cls, text: sep ? (ch === '-' ? '-' : '') : shown }));
+  });
+  const kb = $('keyboard');
+  kb.textContent = '';
+  const playing = state.status === 'playing';
+  const inWord = new Set(hiddenLetters(state.word, []));
+  for (const row of LETTERS) {
+    const r = el('div', { class: 'krow' });
+    for (const L of row) {
+      const used = state.guessed.includes(L);
+      const b = el('button', { type: 'button', class: 'key' + (used ? (inWord.has(L) ? ' hit' : ' miss') : ''), text: L });
+      b.disabled = used || !playing;
+      b.addEventListener('click', () => pressLetter(L));
+      r.appendChild(b);
+    }
+    kb.appendChild(r);
+  }
+  $('btn-guess').disabled = !playing;
+  $('btn-hint').disabled = !canHint(state, cfg);
+  if (!playing) $('guess-form').hidden = true;
+}
+
+function pressLetter(ch) {
+  const res = guessLetter(state, ch, cfg);
+  if (res.result === 'hit' || res.result === 'miss') commit(res.state);
+}
+
+$('btn-hint').addEventListener('click', () => {
+  const res = useHint(state, Math.random, cfg);
+  if (res.letter) commit(res.state);
+});
+$('btn-guess').addEventListener('click', () => {
+  const f = $('guess-form');
+  f.hidden = !f.hidden;
+  if (!f.hidden) $('guess-input').focus();
+});
+$('guess-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = $('guess-input');
+  const res = guessWord(state, input.value, cfg);
+  if (res.result === 'invalid') { showToast('Digite uma palavra'); return; }
+  input.value = '';
+  $('guess-form').hidden = true;
+  if (res.result === 'miss') showToast('Não é essa palavra');
+  if (res.result === 'won' || res.result === 'miss') commit(res.state);
+});
+
+document.addEventListener('keydown', e => {
+  if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || anyModalOpen()) return;
+  if (state.status === 'playing' && e.key.length === 1 && isGuessable(e.key)) pressLetter(e.key);
+});
+
+function statBox(value, label) {
+  return el('div', null, el('strong', { text: String(value) }), el('span', { text: label }));
+}
+
+function openResultModal() {
+  const final = isFinal(state, cfg);
+  const ad = canWatchAd(state, cfg);
+  $('result-title').textContent = state.status === 'won' ? 'Parabéns!' : state.status === 'lost' ? 'Não foi dessa vez' : 'Estatísticas';
+  const content = $('result-content');
+  content.textContent = '';
+  if (state.status === 'lost' && final) {
+    content.appendChild(el('p', { class: 'center' }, 'A palavra era: ', el('strong', { text: state.word })));
+  } else if (ad) {
+    content.appendChild(el('p', { class: 'center', text: 'Quer uma chance extra? Assista a um anúncio.' }));
+  }
+  const pct = stats.played ? Math.round(100 * stats.wins / stats.played) : 0;
+  content.appendChild(el('div', { class: 'stats-grid' },
+    statBox(stats.played, 'Jogos'), statBox(pct + '%', '% de vitórias'),
+    statBox(stats.currentStreak, 'Sequência atual'), statBox(stats.maxStreak, 'Melhor sequência')));
+  const actions = $('result-actions');
+  actions.textContent = '';
+  if (ad) {
+    const n = cfg.ads.errorsPerAd;
+    const adBtn = el('button', { type: 'button', class: 'btn-main', text: 'Assistir anúncio e ganhar +' + n + (n > 1 ? ' chances' : ' chance') });
+    adBtn.addEventListener('click', async () => {
+      adBtn.disabled = true; adBusy = true;
+      try {
+        if (await requestRewardedAd()) { commit(applyAdReward(state, cfg)); closeModals(); }
+      } finally { adBusy = false; adBtn.disabled = false; }
+    });
+    const peek = el('button', { type: 'button', class: 'btn-sec', text: 'Ver a palavra' });
+    peek.addEventListener('click', () => { commit(giveUp(state)); openResultModal(); });
+    actions.append(adBtn, peek);
+  }
+  if (final) {
+    const again = el('button', { type: 'button', class: 'btn-main', text: 'Jogar de novo' });
+    again.addEventListener('click', () => { state = startNew(); saveGame(storage, state); render(); closeModals(); });
+    actions.appendChild(again);
+  }
+  if (!resultModal.open) resultModal.showModal();
+}
+resultModal.addEventListener('close', () => {
+  if (!adBusy && state.status === 'lost' && canWatchAd(state, cfg)) { commit(giveUp(state)); }
+});
+$('btn-stats').addEventListener('click', openResultModal);
+
+render();
+if (state.status !== 'playing') openResultModal();
+else if (firstVisit) helpModal.showModal();
 </script>
 </body>
 </html>
