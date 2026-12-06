@@ -80,7 +80,32 @@ function answerForDay(answers, day) {
   const n = answers.length;
   return answers[((day % n) + n) % n];
 }
-const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay'];
+const MESSAGES = { short: 'Só palavras com 5 letras', unknown: 'Palavra não aceita' };
+function newGameState(day) {
+  return { day, guesses: [], status: 'playing', adRetriesUsed: 0, recorded: false, statsBefore: null };
+}
+function maxRows(state, config) {
+  return config.maxAttempts + state.adRetriesUsed * config.ads.rowsPerAd;
+}
+function submitGuess(state, raw, dict, answer, config) {
+  if (state.status !== 'playing') return { state, error: 'over' };
+  const key = normalize(String(raw).trim());
+  if (!new RegExp('^[a-z]{' + config.wordLength + '}$').test(key)) return { state, error: 'short' };
+  if (!dict.has(key)) return { state, error: 'unknown' };
+  const guesses = state.guesses.concat(dict.get(key));
+  let status = 'playing';
+  if (key === normalize(answer)) status = 'won';
+  else if (guesses.length >= maxRows(state, config)) status = 'lost';
+  return { state: { ...state, guesses, status }, error: null };
+}
+function canWatchAd(state, config) {
+  return state.status === 'lost' && state.adRetriesUsed < config.ads.maxPerGame;
+}
+function applyAdReward(state, config) {
+  if (!canWatchAd(state, config)) return state;
+  return { ...state, adRetriesUsed: state.adRetriesUsed + 1, status: 'playing' };
+}
+const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward'];
 </script>
 <script id="termo-ui"></script>
 </body>
