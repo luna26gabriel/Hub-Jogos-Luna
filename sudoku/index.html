@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff; color: #1a1a1a; overflow-x: hidden; padding-bottom: 116px; }
+button { font: inherit; color: inherit; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100vw; }
+.ad { background: #e5e5e5; color: #6b6b6b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; text-align: center; }
+.ad small { font-size: 11px; }
+.ad-side { display: none; }
+#ad-bottom { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 320px; height: 100px; z-index: 5; }
+.sz-sm { display: none; }
+@media (max-width: 339px) { #ad-bottom { width: 300px; } .sz-lg { display: none; } .sz-sm { display: block; } }
+.game { width: 100%; max-width: 500px; margin: 0 auto; padding: 0 8px 8px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #cc0000; padding: 8px 0; margin-bottom: 8px; }
+header h1 { font-size: 22px; margin: 0; }
+header button { font-size: 20px; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+header button:hover { background: #f0f0f0; }
+.header-btns { display: flex; gap: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.levels { display: flex; gap: 4px; }
+.levels button, .btn-sec { border: 1px solid #c8c8c8; background: #fff; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.levels button[aria-checked="true"], .btn-sec[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-sec:disabled { opacity: .45; cursor: default; }
+.btn-main { border: 0; border-radius: 6px; padding: 8px 14px; background: #cc0000; color: #fff; font-weight: 700; cursor: pointer; }
+.btn-main:disabled { opacity: .6; cursor: default; }
+.btn-main[hidden], .btn-sec[hidden] { display: none; }
+.scorebar { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; }
+#toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast-msg { background: #1a1a1a; color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+dialog { border: 0; border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); color: #1a1a1a; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px; cursor: pointer; border-radius: 6px; }
+.modal-close:hover { background: #f0f0f0; }
+.modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+.modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.modal-body .center { text-align: center; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.modal-actions .btn-main, .modal-actions .btn-sec { width: 100%; padding: 12px; font-size: 15px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 12px 0; }
+.stats-grid strong { display: block; font-size: 24px; }
+.stats-grid span { font-size: 11px; color: #6b6b6b; }
+.best-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.best-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; }
+.shake { animation: shake 300ms; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@media (min-width: 992px) {
+  body { padding-bottom: 0; }
+  .page { grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 16px; padding: 16px; }
+  .ad-side { display: flex; width: 300px; height: 600px; position: sticky; top: 16px; }
+  #ad-bottom { display: none; }
+}
+.levels button, .btn-sec { padding: 5px 9px; font-size: 13px; }
+.btn-main { padding: 6px 12px; font-size: 14px; }
+.controls { margin-bottom: 4px; }
+.scorebar { margin-bottom: 4px; font-size: 13px; align-items: center; }
+.check { font-size: 13px; font-weight: 600; display: flex; gap: 5px; align-items: center; }
+.board-wrap { position: relative; width: max-content; margin: 0 auto; }
+.board { --fixed: 335px; --side: min(500px, calc(100vw - 20px), calc(100vh - var(--fixed)));
+  display: grid; grid-template-columns: repeat(9, 1fr); width: var(--side); height: var(--side); border: 3px solid #1a1a1a; background: #fff; }
+@supports (height: 100dvh) { .board { --side: min(500px, calc(100vw - 20px), calc(100dvh - var(--fixed))); } }
+@media (min-width: 992px) { .board { --fixed: 330px; --side: min(500px, calc(100vw - 660px), calc(100vh - var(--fixed))); } }
+.cell { position: relative; border: 1px solid #c8c8c8; background: #fff; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: calc(var(--side) / 9 * .55); color: #1e5fb4; font-weight: 500; }
+.cell.cr { border-right: 3px solid #1a1a1a; }
+.cell.cb { border-bottom: 3px solid #1a1a1a; }
+.cell.given { color: #1a1a1a; font-weight: 800; }
+.cell.hl { background: #eef3fa; }
+.cell.same { background: #b7cdea; }
+.cell.sel { background: #cfe0f5; outline: 2px solid #1e5fb4; outline-offset: -2px; z-index: 1; }
+.cell.bad { color: #cc0000; }
+.cell .notes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); font-size: calc(var(--side) / 9 * .24); color: #6b6b6b; font-weight: 600; line-height: 1; }
+.cell .notes span { display: flex; align-items: center; justify-content: center; }
+.gen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.9); font-weight: 700; }
+.gen[hidden] { display: none; }
+.numpad { display: flex; gap: 3px; width: var(--side, 100%); max-width: 500px; margin: 6px auto 0; }
+.numpad button { flex: 1 1 0; min-width: 0; height: 38px; border: 0; border-radius: 6px; background: #d3d6da; font-size: 18px; font-weight: 700; cursor: pointer; padding: 0; position: relative; }
+.numpad button small { position: absolute; right: 3px; bottom: 1px; font-size: 9px; font-weight: 600; color: #6b6b6b; }
+.numpad button:disabled { opacity: .3; cursor: default; }
+.actions { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.actions .btn-sec { padding: 6px 6px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+  <main class="game">
+    <header>
+      <h1>Sudoku</h1>
+      <div class="header-btns">
+        <button id="btn-help" type="button" aria-label="Como jogar">?</button>
+        <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
+      </div>
+    </header>
+    <div class="controls">
+      <div id="levels" class="levels" role="radiogroup" aria-label="Nível">
+        <button type="button" role="radio" data-level="facil" aria-checked="true">Fácil</button>
+        <button type="button" role="radio" data-level="medio" aria-checked="false">Médio</button>
+        <button type="button" role="radio" data-level="dificil" aria-checked="false">Difícil</button>
+      </div>
+      <button id="btn-new" type="button" class="btn-main">Novo jogo</button>
+    </div>
+    <div class="scorebar">
+      <span id="time">Tempo: 0:00</span>
+      <label class="check"><input id="challenge" type="checkbox"> Desafio (3 erros)</label>
+      <span id="errors" hidden></span>
+    </div>
+    <div class="board-wrap">
+      <div id="board" class="board" aria-label="Tabuleiro de Sudoku"></div>
+      <div id="gen" class="gen" hidden>Gerando…</div>
+    </div>
+    <div id="numpad" class="numpad" aria-label="Números"></div>
+    <div class="actions">
+      <button id="btn-undo" type="button" class="btn-sec">Desfazer</button>
+      <button id="btn-erase" type="button" class="btn-sec">Apagar</button>
+      <button id="btn-notes" type="button" class="btn-sec" aria-pressed="false">Anotar: não</button>
+      <button id="btn-hint" type="button" class="btn-sec">Dica (+30s)</button>
+    </div>
+
+  </main>
+  <aside id="ad-right" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+</div>
+<div id="ad-bottom" class="ad" data-ad-sizes="320x100,300x100"><span>Publicidade</span><small class="sz-lg">320x100</small><small class="sz-sm">300x100</small></div>
+<div id="toast" aria-live="polite"></div>
+<dialog id="result-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2 id="result-title"></h2>
+  <div id="result-content"></div>
+  <div id="result-actions" class="modal-actions"></div>
+</div></dialog>
+<dialog id="help-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2>Como jogar</h2>
+  <p>Preencha a grade 9×9 com os números de 1 a 9. Cada <strong>linha</strong>, cada <strong>coluna</strong> e cada <strong>quadrante 3×3</strong> precisa ter todos os números, sem repetir.</p>
+  <p>Os números em negrito são as pistas e não mudam. Selecione uma célula vazia e escolha um número. Todo jogo tem uma única solução.</p>
+  <p><strong>Anotar:</strong> com o modo ligado, os números viram anotações pequenas. Ao colocar um número, as anotações iguais somem da linha, da coluna e do quadrante.</p>
+  <p>Ao selecionar uma célula, a linha, a coluna, o quadrante e os números iguais ficam destacados. Números repetidos ficam em vermelho.</p>
+  <p><strong>Desafio:</strong> o jogo confere cada número com a solução e termina no 3º erro.</p>
+  <p><strong>Dica</strong> revela uma célula e soma 30 segundos ao tempo. <strong>Desfazer</strong> e <strong>Apagar</strong> estão sempre disponíveis. Quando um número já aparece 9 vezes, o botão dele fica apagado.</p>
+  <p>Teclado: 1–9 colocam números, Backspace apaga, setas movem, N liga as anotações, Ctrl+Z desfaz.</p>
+
+</div></dialog>
+<script id="sudoku-logic">
+const SUDOKU_CONFIG = { levels: { facil: [38, 45], medio: [30, 37], dificil: [24, 29] }, hintPenaltySeconds: 30, challengeMaxErrors: 3, ads: { maxPerGame: 1 } };
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const ALL = 0x3FE;
+const rowOf = i => Math.floor(i / 9), colOf = i => i % 9, boxOf = i => Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
+const PEERS = Array.from({ length: 81 }, (_, i) => {
+  const out = [];
+  for (let j = 0; j < 81; j++) if (j !== i && (rowOf(i) === rowOf(j) || colOf(i) === colOf(j) || boxOf(i) === boxOf(j))) out.push(j);
+  return out;
+});
+function popcount(m) { let n = 0; while (m) { m &= m - 1; n++; } return n; }
+function parseBoard(s) { return [...s].map(ch => (ch === '.' ? 0 : Number(ch))); }
+function candidates(board, i) {
+  let used = 0;
+  for (const j of PEERS[i]) if (board[j]) used |= 1 << board[j];
+  return ALL & ~used;
+}
+// Backtracking com a célula de menos candidatos; devolve { count, first } sem alterar o tabuleiro de entrada.
+function solveCount(board, limit) {
+  const b = board.slice();
+  const rows = Array(9).fill(0), cols = Array(9).fill(0), boxes = Array(9).fill(0);
+  for (let i = 0; i < 81; i++) {
+    if (!b[i]) continue;
+    const bit = 1 << b[i];
+    if ((rows[rowOf(i)] | cols[colOf(i)] | boxes[boxOf(i)]) & bit) return { count: 0, first: null };
+    rows[rowOf(i)] |= bit; cols[colOf(i)] |= bit; boxes[boxOf(i)] |= bit;
+  }
+  let count = 0, first = null;
+  function search() {
+    let best = -1, bestMask = 0, bestN = 10;
+    for (let i = 0; i < 81; i++) {
+      if (b[i]) continue;
+      const m = ALL & ~(rows[rowOf(i)] | cols[colOf(i)] | boxes[boxOf(i)]);
+      const n = popcount(m);
+      if (n < bestN) { best = i; bestMask = m; bestN = n; if (n <= 1) break; }
+    }
+    if (best < 0) { count++; if (!first) first = b.slice(); return count >= limit; }
+    if (bestN === 0) return false;
+    const r = rowOf(best), c = colOf(best), x = boxOf(best);
+    for (let v = 1; v <= 9; v++) {
+      if (!(bestMask & (1 << v))) continue;
+      const bit = 1 << v;
+      b[best] = v; rows[r] |= bit; cols[c] |= bit; boxes[x] |= bit;
+      if (search()) return true;
+      b[best] = 0; rows[r] &= ~bit; cols[c] &= ~bit; boxes[x] &= ~bit;
+    }
+    return false;
+  }
+  search();
+  return { count, first };
+}
+function countSolutions(board, limit = 2) { return solveCount(board, limit).count; }
+function solve(board) { return solveCount(board, 1).first; }
+function generateSolution(rng) {
+  const b = Array(81).fill(0);
+  const rows = Array(9).fill(0), cols = Array(9).fill(0), boxes = Array(9).fill(0);
+  function fill(i) {
+    if (i === 81) return true;
+    const r = rowOf(i), c = colOf(i), x = boxOf(i);
+    const mask = ALL & ~(rows[r] | cols[c] | boxes[x]);
+    for (const v of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => mask & (1 << d)), rng)) {
+      const bit = 1 << v;
+      b[i] = v; rows[r] |= bit; cols[c] |= bit; boxes[x] |= bit;
+      if (fill(i + 1)) return true;
+      b[i] = 0; rows[r] &= ~bit; cols[c] &= ~bit; boxes[x] &= ~bit;
+    }
+    return false;
+  }
+  fill(0);
+  return b;
+}
+function generatePuzzle(level, rng, config) {
+  const [min, max] = config.levels[level];
+  const target = min + Math.floor(rng() * (max - min + 1));
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const solution = generateSolution(rng);
+    const puzzle = solution.slice();
+    let clues = 81;
+    for (const i of shuffle(Array.from({ length: 81 }, (_, k) => k), rng)) {
+      if (clues <= target) break;
+      const v = puzzle[i];
+      puzzle[i] = 0;
+      if (countSolutions(puzzle) === 1) clues--; else puzzle[i] = v;
+    }
+    if (clues <= max) return { puzzle, solution };
+  }
+  throw new Error('não foi possível gerar o jogo (' + level + ')');
+}
+function newGameState(level, mode, p) {
+  return { level, mode, puzzle: p.puzzle.slice(), solution: p.solution.slice(), values: p.puzzle.slice(), notes: Array(81).fill(0), hinted: [], errors: 0, elapsed: 0, status: 'playing', history: [], adsUsed: 0 };
+}
+function isGiven(state, i) { return state.puzzle[i] !== 0; }
+function removeNoteFromPeers(notes, i, v, cells) {
+  for (const j of PEERS[i]) {
+    if (notes[j] & (1 << v)) {
+      cells.push({ i: j, value: null, notes: notes[j] });
+      notes[j] &= ~(1 << v);
+    }
+  }
+}
+function pushHistory(state, cells) {
+  return state.history.concat({ cells });
+}
+function setValue(state, i, v, config) {
+  if (state.status !== 'playing' || isGiven(state, i) || state.hinted.includes(i) || state.values[i] === v) return { state, event: 'ignored' };
+  const cells = [{ i, value: state.values[i], notes: state.notes[i] }];
+  const values = state.values.slice(), notes = state.notes.slice();
+  values[i] = v; notes[i] = 0;
+  removeNoteFromPeers(notes, i, v, cells);
+  let errors = state.errors, status = 'playing', event = 'placed';
+  if (state.mode === 'challenge' && v !== state.solution[i]) {
+    errors += 1; event = 'error';
+    if (errors >= config.challengeMaxErrors) { status = 'lost'; event = 'lost'; }
+  }
+  if (values.every((x, k) => x === state.solution[k])) { status = 'won'; event = 'won'; }
+  return { state: { ...state, values, notes, errors, status, history: pushHistory(state, cells) }, event };
+}
+function toggleNote(state, i, v) {
+  if (state.status !== 'playing' || state.values[i] !== 0) return state;
+  const notes = state.notes.slice();
+  notes[i] ^= 1 << v;
+  return { ...state, notes, history: pushHistory(state, [{ i, value: 0, notes: state.notes[i] }]) };
+}
+function erase(state, i) {
+  if (state.status !== 'playing' || isGiven(state, i) || state.hinted.includes(i)) return state;
+  if (state.values[i] === 0 && state.notes[i] === 0) return state;
+  const values = state.values.slice(), notes = state.notes.slice();
+  values[i] = 0; notes[i] = 0;
+  return { ...state, values, notes, history: pushHistory(state, [{ i, value: state.values[i], notes: state.notes[i] }]) };
+}
+function undo(state) {
+  if (state.status !== 'playing' || !state.history.length) return state;
+  const entry = state.history[state.history.length - 1];
+  const values = state.values.slice(), notes = state.notes.slice();
+  for (const c of entry.cells) {
+    if (state.hinted.includes(c.i)) continue;
+    if (c.value !== null) values[c.i] = c.value;
+    notes[c.i] = c.notes;
+  }
+  return { ...state, values, notes, history: state.history.slice(0, -1) };
+}
+function hint(state, rng, config) {
+  if (state.status !== 'playing') return { state, index: null };
+  const cands = [];
+  for (let i = 0; i < 81; i++) if (state.values[i] !== state.solution[i]) cands.push(i);
+  if (!cands.length) return { state, index: null };
+  const i = cands[Math.floor(rng() * cands.length)];
+  const values = state.values.slice(), notes = state.notes.slice();
+  values[i] = state.solution[i]; notes[i] = 0;
+  removeNoteFromPeers(notes, i, values[i], []);
+  const won = values.every((x, k) => x === state.solution[k]);
+  return {
+    state: { ...state, values, notes, hinted: state.hinted.concat(i), elapsed: state.elapsed + config.hintPenaltySeconds, status: won ? 'won' : 'playing' },
+    index: i
+  };
+}
+function conflicts(values) {
+  const out = new Set();
+  for (let i = 0; i < 81; i++) {
+    if (!values[i]) continue;
+    for (const j of PEERS[i]) if (values[j] === values[i]) { out.add(i); out.add(j); }
+  }
+  return out;
+}
+function digitCounts(values) {
+  const c = Array(10).fill(0);
+  for (const v of values) if (v) c[v]++;
+  return c;
+}
+function tick(state, seconds) {
+  return state.status === 'playing' ? { ...state, elapsed: state.elapsed + seconds } : state;
+}
+function canWatchAd(state, config) {
+  return state.mode === 'challenge' && state.status === 'lost' && state.adsUsed < config.ads.maxPerGame;
+}
+function applyAdReward(state, config) {
+  if (!canWatchAd(state, config)) return state;
+  return { ...state, errors: config.challengeMaxErrors - 1, status: 'playing', adsUsed: state.adsUsed + 1 };
+}
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') : m + ':' + String(sec).padStart(2, '0');
+}
+function updateBest(best, level, seconds) {
+  const isNew = best[level] === undefined || seconds < best[level];
+  return { best: isNew ? { ...best, [level]: seconds } : best, isNew };
+}
+const GAME_KEY = 'cnn-sudoku:game';
+const BEST_KEY = 'cnn-sudoku:best';
+const LEVEL_KEY = 'cnn-sudoku:level';
+function isInt81(a) { return Array.isArray(a) && a.length === 81 && a.every(Number.isInteger); }
+function saveGame(storage, state) {
+  try { storage.setItem(GAME_KEY, JSON.stringify({ ...state, history: state.history.slice(-200) })); } catch (e) { /* storage indisponível */ }
+}
+function loadGame(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(GAME_KEY));
+    if (p && typeof p === 'object' && isInt81(p.puzzle) && isInt81(p.solution) && isInt81(p.values) && isInt81(p.notes) &&
+        Array.isArray(p.history) && SUDOKU_CONFIG.levels[p.level] && (p.mode === 'normal' || p.mode === 'challenge') && p.status === 'playing') {
+      return { hinted: [], errors: 0, elapsed: 0, adsUsed: 0, ...p };
+    }
+  } catch (e) { /* cai no padrão */ }
+  return null;
+}
+function clearGame(storage) {
+  try { storage.setItem(GAME_KEY, 'null'); } catch (e) { /* storage indisponível */ }
+}
+function loadBest(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(BEST_KEY));
+    return p !== null && typeof p === 'object' && !Array.isArray(p) ? p : {};
+  } catch (e) { return {}; }
+}
+function saveBest(storage, best) {
+  try { storage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* storage indisponível */ }
+}
+function loadLevel(storage) {
+  try { const v = storage.getItem(LEVEL_KEY); return SUDOKU_CONFIG.levels[v] ? v : 'facil'; } catch (e) { return 'facil'; }
+}
+function saveLevel(storage, level) {
+  try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
+}
+const LOGIC_EXPORTS = ['SUDOKU_CONFIG', 'mulberry32', 'shuffle', 'PEERS', 'parseBoard', 'candidates', 'countSolutions', 'solve', 'generateSolution', 'generatePuzzle', 'newGameState', 'isGiven', 'setValue', 'toggleNote', 'erase', 'undo', 'hint', 'conflicts', 'digitCounts', 'tick', 'canWatchAd', 'applyAdReward', 'formatTime', 'updateBest', 'saveGame', 'loadGame', 'clearGame', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
+</script>
+<script id="sudoku-ui">
+let storage;
+try { storage = window.localStorage; storage.getItem('cnn-probe'); }
+catch (e) {
+  const mem = {};
+  storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+}
+const $ = id => document.getElementById(id);
+const resultModal = $('result-modal');
+const helpModal = $('help-modal');
+function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
+function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+function requestRewardedAd() {
+  // TODO: integrar anúncio recompensado (GPT rewarded) aqui
+  return Promise.resolve(true);
+}
+function isTypingTarget(t) {
+  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+}
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+for (const d of [resultModal, helpModal]) {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+}
+$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+function bindLevels(container, current, onChange) {
+  const btns = [...container.querySelectorAll('button')];
+  function mark(level) { for (const b of btns) b.setAttribute('aria-checked', String(b.dataset.level === level)); }
+  mark(current);
+  for (const b of btns) b.addEventListener('click', () => { if (b.dataset.level !== container.dataset.value) { onChange(b.dataset.level, mark); } });
+  container.dataset.value = current;
+  return level => { container.dataset.value = level; mark(level); };
+}
+const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
+
+const cfg = SUDOKU_CONFIG;
+const firstVisit = storage.getItem(BEST_KEY) === null;
+let best = loadBest(storage);
+saveBest(storage, best);
+let level = loadLevel(storage);
+let challenge = false;
+let state = null;
+let selected = null;
+let noteMode = false;
+let lastResult = null;
+let saveTick = 0;
+const boardEl = $('board');
+
+const setLevelMark = bindLevels($('levels'), level, l => {
+  if (!confirmLoss()) return;
+  level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
+});
+function confirmLoss() {
+  return !(state && state.status === 'playing' && state.history.length > 0) || window.confirm(CONFIRM_MSG);
+}
+function newGameUI() {
+  $('gen').hidden = false;
+  setTimeout(() => {
+    state = newGameState(level, challenge ? 'challenge' : 'normal', generatePuzzle(level, Math.random, cfg));
+    selected = null; noteMode = false;
+    persist();
+    $('gen').hidden = true;
+    render();
+  }, 20);
+}
+function persist() {
+  if (state.status === 'playing') saveGame(storage, state); else clearGame(storage);
+}
+function commit(next, event) {
+  const prev = state.status;
+  state = next;
+  persist();
+  render();
+  if (event === 'error') { showToast('Número incorreto'); }
+  if (prev === 'playing' && state.status !== 'playing') finish();
+}
+
+function render() {
+  const sel = selected;
+  const conf = conflicts(state.values);
+  const selVal = sel !== null ? state.values[sel] : 0;
+  boardEl.textContent = '';
+  for (let i = 0; i < 81; i++) {
+    const v = state.values[i];
+    const r = Math.floor(i / 9), c = i % 9;
+    let cls = 'cell' + (c % 3 === 2 && c < 8 ? ' cr' : '') + (r % 3 === 2 && r < 8 ? ' cb' : '');
+    if (isGiven(state, i)) cls += ' given';
+    if (sel !== null) {
+      if (i === sel) cls += ' sel';
+      else if (selVal && v === selVal) cls += ' same';
+      else if (PEERS[sel].includes(i)) cls += ' hl';
+    }
+    if (v && !isGiven(state, i) && (conf.has(i) || (state.mode === 'challenge' && v !== state.solution[i]))) cls += ' bad';
+    const b = el('button', { type: 'button', class: cls, 'aria-label': 'Linha ' + (r + 1) + ', coluna ' + (c + 1) + ', ' + (v ? 'valor ' + v : 'vazia') });
+    if (v) b.textContent = v;
+    else if (state.notes[i]) {
+      const n = el('span', { class: 'notes' });
+      for (let d = 1; d <= 9; d++) n.appendChild(el('span', { text: state.notes[i] & (1 << d) ? String(d) : '' }));
+      b.appendChild(n);
+    }
+    b.addEventListener('click', () => { selected = i; render(); });
+    boardEl.appendChild(b);
+  }
+  const counts = digitCounts(state.values);
+  const pad = $('numpad');
+  pad.textContent = '';
+  for (let d = 1; d <= 9; d++) {
+    const b = el('button', { type: 'button', text: String(d) }, el('small', { text: String(Math.max(0, 9 - counts[d])) }));
+    b.disabled = counts[d] >= 9 || state.status !== 'playing';
+    b.addEventListener('click', () => pressDigit(d));
+    pad.appendChild(b);
+  }
+  const playing = state.status === 'playing';
+  $('btn-undo').disabled = !playing || !state.history.length;
+  $('btn-erase').disabled = !playing;
+  $('btn-hint').disabled = !playing;
+  $('btn-notes').setAttribute('aria-pressed', String(noteMode));
+  $('btn-notes').textContent = 'Anotar: ' + (noteMode ? 'sim' : 'não');
+  $('errors').hidden = state.mode !== 'challenge';
+  $('errors').textContent = 'Erros: ' + state.errors + '/' + cfg.challengeMaxErrors;
+  $('challenge').checked = state.mode === 'challenge';
+  $('time').textContent = 'Tempo: ' + formatTime(state.elapsed);
+  setLevelMark(state.level);
+}
+function pressDigit(d) {
+  if (selected === null || state.status !== 'playing') return;
+  if (noteMode) { commit(toggleNote(state, selected, d)); return; }
+  const res = setValue(state, selected, d, cfg);
+  if (res.event !== 'ignored') commit(res.state, res.event);
+}
+$('btn-undo').addEventListener('click', () => commit(undo(state)));
+$('btn-erase').addEventListener('click', () => { if (selected !== null) commit(erase(state, selected)); });
+$('btn-notes').addEventListener('click', () => { noteMode = !noteMode; render(); });
+$('btn-hint').addEventListener('click', () => {
+  const r = hint(state, Math.random, cfg);
+  if (r.index !== null) { selected = r.index; commit(r.state); }
+});
+$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
+$('challenge').addEventListener('change', e => {
+  if (!confirmLoss()) { e.target.checked = state.mode === 'challenge'; return; }
+  challenge = e.target.checked; newGameUI();
+});
+
+document.addEventListener('keydown', e => {
+  if (isTypingTarget(e.target) || anyModalOpen() || e.altKey) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); commit(undo(state)); return; }
+  if (e.ctrlKey || e.metaKey) return;
+  if (/^[1-9]$/.test(e.key)) pressDigit(Number(e.key));
+  else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { if (selected !== null) commit(erase(state, selected)); }
+  else if (e.key === 'n' || e.key === 'N') { noteMode = !noteMode; render(); }
+  else if (e.key.startsWith('Arrow')) {
+    e.preventDefault();
+    let s = selected === null ? 0 : selected;
+    const r = Math.floor(s / 9), c = s % 9;
+    if (selected !== null) {
+      if (e.key === 'ArrowUp') s = Math.max(0, r - 1) * 9 + c;
+      if (e.key === 'ArrowDown') s = Math.min(8, r + 1) * 9 + c;
+      if (e.key === 'ArrowLeft') s = r * 9 + Math.max(0, c - 1);
+      if (e.key === 'ArrowRight') s = r * 9 + Math.min(8, c + 1);
+    }
+    selected = s; render();
+  }
+});
+
+function finish() {
+  if (state.status === 'won') {
+    const r = updateBest(best, state.level, state.elapsed);
+    best = r.best; saveBest(storage, best);
+    lastResult = { won: true, level: state.level, seconds: state.elapsed, isNew: r.isNew };
+  } else lastResult = { won: false };
+  openResultModal(true);
+}
+function openResultModal(ended) {
+  const content = $('result-content'), actions = $('result-actions');
+  content.textContent = ''; actions.textContent = '';
+  if (ended && lastResult) {
+    if (lastResult.won) {
+      $('result-title').textContent = 'Parabéns!';
+      content.appendChild(el('p', { class: 'center', text: 'Você terminou em ' + formatTime(lastResult.seconds) }));
+      if (lastResult.isNew) content.appendChild(el('p', { class: 'center' }, el('strong', { text: 'Novo recorde!' })));
+      content.appendChild(el('p', { class: 'center', text: 'Recorde do nível: ' + formatTime(best[lastResult.level]) }));
+    } else {
+      $('result-title').textContent = 'Não foi dessa vez';
+      content.appendChild(el('p', { class: 'center', text: 'Você chegou a ' + cfg.challengeMaxErrors + ' erros' }));
+      if (canWatchAd(state, cfg)) {
+        const adBtn = el('button', { type: 'button', class: 'btn-main', text: 'Assistir anúncio e continuar' });
+        adBtn.addEventListener('click', async () => {
+          adBtn.disabled = true;
+          try { if (await requestRewardedAd()) { closeModals(); commit(applyAdReward(state, cfg)); } }
+          finally { adBtn.disabled = false; }
+        });
+        actions.appendChild(adBtn);
+      }
+    }
+    const again = el('button', { type: 'button', class: !lastResult.won && canWatchAd(state, cfg) ? 'btn-sec' : 'btn-main', text: 'Jogar de novo' });
+    again.addEventListener('click', () => { closeModals(); newGameUI(); });
+    actions.appendChild(again);
+  } else {
+    $('result-title').textContent = 'Estatísticas';
+    const ul = el('ul', { class: 'best-list' });
+    for (const [l, name] of [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']]) {
+      ul.appendChild(el('li', null, el('span', { text: name }), el('strong', { text: best[l] === undefined ? '—' : formatTime(best[l]) })));
+    }
+    content.append(el('p', { class: 'center', text: 'Melhores tempos:' }), ul);
+  }
+  if (!resultModal.open) resultModal.showModal();
+}
+$('btn-stats').addEventListener('click', () => openResultModal(false));
+
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || !state || state.status !== 'playing' || anyModalOpen()) return;
+  state = tick(state, 1);
+  $('time').textContent = 'Tempo: ' + formatTime(state.elapsed);
+  if (++saveTick % 5 === 0) saveGame(storage, state);
+}, 1000);
+
+const saved = loadGame(storage);
+if (saved) { state = saved; level = saved.level; challenge = saved.mode === 'challenge'; render(); }
+else newGameUI();
+if (firstVisit) helpModal.showModal();
+</script>
+</body>
+</html>
