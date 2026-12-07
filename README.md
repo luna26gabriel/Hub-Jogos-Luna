@@ -10,18 +10,26 @@ Coleção de mini-jogos que rodam no navegador.
 | Pasta | Jogo | Status |
 | --- | --- | --- |
 | `termo/` | Palavra do Dia | em desenvolvimento |
-| `forca/` | Forca | em breve |
-| `caca-palavras/` | Caça-palavras | em breve |
-| `sudoku/` | Sudoku | em breve |
-| `conecte-os-pontos/` | Conecte os pontos | em breve |
+| `forca/` | Forca | pronto para revisão |
+| `memoria/` | Jogo da Memória | pronto para revisão |
+| `cobrinha/` | Jogo da Cobrinha | pronto para revisão |
+| `caca-palavras/` | Caça-palavras | pronto para revisão |
+| `sudoku/` | Sudoku | pronto para revisão |
+| `conecte-os-pontos/` | Conecte os Pontos | pronto para revisão |
 
 ## Testes
 
 Requer Node.js 18 ou superior, sem dependências npm.
 
 ```
-node --test termo/tests/
+node --test
 ```
+
+Para um jogo só: `node --test <pasta>/tests/`. Regras e convenções comuns: [docs/regras-dos-jogos.md](docs/regras-dos-jogos.md) e [docs/convencoes-dos-jogos.md](docs/convencoes-dos-jogos.md).
+
+## Conteúdo a revisar
+
+As palavras da `forca/`, os temas do `caca-palavras/` e a lista de bloqueio (palavras ofensivas filtradas das letras aleatórias) foram escritos junto com o código e precisam de revisão humana antes de publicar.
 
 ## Listas de palavras
 
@@ -45,4 +53,4 @@ O jogo deve ser embutido como **iframe em tamanho total**, com largura de 100% e
 <iframe src=".../termo/index.html" style="width:100%;height:100vh;border:0" title="Palavra do Dia"></iframe>
 ```
 
-O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
+O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos). Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
