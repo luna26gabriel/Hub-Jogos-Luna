@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conecte os Pontos</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff; color: #1a1a1a; overflow-x: hidden; padding-bottom: 116px; }
+button { font: inherit; color: inherit; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100vw; }
+.ad { background: #e5e5e5; color: #6b6b6b; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; text-align: center; }
+.ad small { font-size: 11px; }
+.ad-side { display: none; }
+#ad-bottom { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 320px; height: 100px; z-index: 5; }
+.sz-sm { display: none; }
+@media (max-width: 339px) { #ad-bottom { width: 300px; } .sz-lg { display: none; } .sz-sm { display: block; } }
+.game { width: 100%; max-width: 500px; margin: 0 auto; padding: 0 8px 8px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #cc0000; padding: 8px 0; margin-bottom: 8px; }
+header h1 { font-size: 22px; margin: 0; }
+header button { font-size: 20px; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+header button:hover { background: #f0f0f0; }
+.header-btns { display: flex; gap: 4px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.levels { display: flex; gap: 4px; }
+.levels button, .btn-sec { border: 1px solid #c8c8c8; background: #fff; border-radius: 6px; padding: 6px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.levels button[aria-checked="true"], .btn-sec[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-sec:disabled { opacity: .45; cursor: default; }
+.btn-main { border: 0; border-radius: 6px; padding: 8px 14px; background: #cc0000; color: #fff; font-weight: 700; cursor: pointer; }
+.btn-main:disabled { opacity: .6; cursor: default; }
+.btn-main[hidden], .btn-sec[hidden] { display: none; }
+.scorebar { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; }
+#toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+.toast-msg { background: #1a1a1a; color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
+dialog { border: 0; border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); color: #1a1a1a; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px; cursor: pointer; border-radius: 6px; }
+.modal-close:hover { background: #f0f0f0; }
+.modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+.modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.modal-body .center { text-align: center; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.modal-actions .btn-main, .modal-actions .btn-sec { width: 100%; padding: 12px; font-size: 15px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 12px 0; }
+.stats-grid strong { display: block; font-size: 24px; }
+.stats-grid span { font-size: 11px; color: #6b6b6b; }
+.best-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.best-list li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; }
+.shake { animation: shake 300ms; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@media (min-width: 992px) {
+  body { padding-bottom: 0; }
+  .page { grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 16px; padding: 16px; }
+  .ad-side { display: flex; width: 300px; height: 600px; position: sticky; top: 16px; }
+  #ad-bottom { display: none; }
+}
+.levels button, .btn-sec { padding: 5px 9px; font-size: 13px; }
+.btn-main { padding: 6px 12px; font-size: 14px; }
+.controls { margin-bottom: 4px; }
+.scorebar { margin-bottom: 6px; font-size: 13px; }
+.board { --fixed: 320px; display: block; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; background: #fff; border: 2px solid #1a1a1a;
+  width: min(480px, calc(100vw - 20px), calc(100vh - var(--fixed))); aspect-ratio: 1; }
+@supports (height: 100dvh) { .board { width: min(480px, calc(100vw - 20px), calc(100dvh - var(--fixed))); } }
+@media (min-width: 992px) { .board { width: min(480px, calc(100vw - 660px), calc(100vh - 260px)); } }
+.actions { display: flex; justify-content: center; margin-top: 8px; }
+.badge { display: inline-block; background: #2e8b57; color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 12px; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+  <main class="game">
+    <header>
+      <h1>Conecte os Pontos</h1>
+      <div class="header-btns">
+        <button id="btn-help" type="button" aria-label="Como jogar">?</button>
+        <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
+      </div>
+    </header>
+    <div class="controls">
+      <div id="levels" class="levels" role="radiogroup" aria-label="Nível">
+        <button type="button" role="radio" data-level="facil" aria-checked="true">Fácil</button>
+        <button type="button" role="radio" data-level="medio" aria-checked="false">Médio</button>
+        <button type="button" role="radio" data-level="dificil" aria-checked="false">Difícil</button>
+      </div>
+      <button id="btn-new" type="button" class="btn-main">Novo jogo</button>
+    </div>
+    <div class="scorebar">
+      <span id="pairs"></span>
+      <span id="filled"></span>
+      <span id="time"></span>
+    </div>
+    <svg id="board" class="board" aria-label="Tabuleiro" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="actions"><button id="btn-reset" type="button" class="btn-sec">Reiniciar</button></div>
+
+  </main>
+  <aside id="ad-right" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
+</div>
+<div id="ad-bottom" class="ad" data-ad-sizes="320x100,300x100"><span>Publicidade</span><small class="sz-lg">320x100</small><small class="sz-sm">300x100</small></div>
+<div id="toast" aria-live="polite"></div>
+<dialog id="result-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2 id="result-title"></h2>
+  <div id="result-content"></div>
+  <div id="result-actions" class="modal-actions"></div>
+</div></dialog>
+<dialog id="help-modal"><div class="modal-body">
+  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  <h2>Como jogar</h2>
+  <p>Ligue cada par de pontos da mesma cor com um caminho e preencha <strong>todas</strong> as células da grade.</p>
+  <p>Arraste o dedo ou o mouse a partir de um ponto colorido. O caminho passa por células vizinhas (cima, baixo, esquerda, direita), sem diagonal, e termina no outro ponto da mesma cor.</p>
+  <p>Os caminhos não podem se cruzar. Se você passar por cima de outro caminho, ele é cortado naquele ponto. Um caminho não passa por um ponto de outra cor.</p>
+  <p>Voltar pelo mesmo caminho apaga o trecho. Tocar num ponto de um caminho já completo apaga esse caminho para você refazê-lo.</p>
+  <p>Você vence quando todos os pares estão ligados e a grade está 100% preenchida. A partida é <strong>Perfeita</strong> quando você traça cada cor uma única vez, sem refazer.</p>
+
+</div></dialog>
+<script id="conecte-os-pontos-logic">
+const CONECTE_CONFIG = { levels: { facil: { size: 5, colors: [4, 5] }, medio: { size: 7, colors: [6, 7] }, dificil: { size: 9, colors: [8, 9] } }, minSegment: 3 };
+const COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f2c500', '#f58231', '#911eb4', '#2bb5d8', '#f032e6', '#9a6324'];
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') : m + ':' + String(sec).padStart(2, '0');
+}
+function neighbors(size, i) {
+  const r = Math.floor(i / size), c = i % size, out = [];
+  if (r > 0) out.push(i - size);
+  if (r < size - 1) out.push(i + size);
+  if (c > 0) out.push(i - 1);
+  if (c < size - 1) out.push(i + 1);
+  return out;
+}
+function isAdjacent(size, a, b) { return neighbors(size, a).includes(b); }
+function stepsBetween(size, from, to) {
+  if (from === to) return [];
+  const fr = Math.floor(from / size), fc = from % size, tr = Math.floor(to / size), tc = to % size;
+  if (fr !== tr && fc !== tc) return null;
+  const step = fr === tr ? Math.sign(tc - fc) : Math.sign(tr - fr) * size;
+  const out = [];
+  for (let i = from + step; ; i += step) { out.push(i); if (i === to) break; }
+  return out;
+}
+function serpentine(size) {
+  const p = [];
+  for (let r = 0; r < size; r++) for (let k = 0; k < size; k++) p.push(r * size + (r % 2 === 0 ? k : size - 1 - k));
+  return p;
+}
+function backbite(path, size, rng) {
+  const n = path.length;
+  const atEnd = rng() < 0.5;
+  const endIdx = atEnd ? n - 1 : 0;
+  const innerIdx = atEnd ? n - 2 : 1;
+  const opts = neighbors(size, path[endIdx]).filter(x => x !== path[innerIdx]);
+  if (!opts.length) return path.slice();
+  const k = path.indexOf(opts[Math.floor(rng() * opts.length)]);
+  if (atEnd) return path.slice(0, k + 1).concat(path.slice(k + 1).reverse());
+  return path.slice(0, k).reverse().concat(path.slice(k));
+}
+function randomHamiltonianPath(size, rng) {
+  let p = serpentine(size);
+  for (let i = 0; i < size * size * 20; i++) p = backbite(p, size, rng);
+  return p;
+}
+function splitPath(path, k, rng, minLen) {
+  const spare = path.length - k * minLen;
+  const cuts = Array.from({ length: k - 1 }, () => Math.floor(rng() * (spare + 1))).sort((a, b) => a - b);
+  const segs = [];
+  let pos = 0, prevCut = 0;
+  for (let j = 0; j < k; j++) {
+    const cut = j < k - 1 ? cuts[j] : spare;
+    const len = minLen + (cut - prevCut);
+    segs.push(path.slice(pos, pos + len));
+    pos += len; prevCut = cut;
+  }
+  return segs;
+}
+function generatePuzzle(level, rng, config) {
+  const { size, colors: [lo, hi] } = config.levels[level];
+  let path = randomHamiltonianPath(size, rng);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (attempt > 0 && attempt % 10 === 0) path = randomHamiltonianPath(size, rng);
+    const k = lo + Math.floor(rng() * (hi - lo + 1));
+    const segs = splitPath(path, k, rng, config.minSegment);
+    if (segs.some(s => isAdjacent(size, s[0], s[s.length - 1]))) continue;
+    return { size, dots: segs.map(s => [s[0], s[s.length - 1]]), solution: segs };
+  }
+  throw new Error('não foi possível gerar a fase (' + level + ')');
+}
+function newGameState(level, puzzle) {
+  return { level, size: puzzle.size, dots: puzzle.dots.map(d => d.slice()), paths: puzzle.dots.map(() => []), drawing: null, redraws: 0, elapsed: 0, status: 'playing' };
+}
+function dotColorAt(state, cell) { return state.dots.findIndex(d => d[0] === cell || d[1] === cell); }
+function ownerAt(state, cell) { return state.paths.findIndex(p => p.includes(cell)); }
+function isComplete(state, color) {
+  const p = state.paths[color], d = state.dots[color];
+  if (p.length < 2) return false;
+  const a = p[0], b = p[p.length - 1];
+  return (a === d[0] && b === d[1]) || (a === d[1] && b === d[0]);
+}
+function withPath(state, color, path, extra) {
+  const paths = state.paths.slice();
+  paths[color] = path;
+  return { ...state, paths, ...extra };
+}
+function startDrag(state, cell) {
+  if (state.status !== 'playing') return state;
+  const dc = dotColorAt(state, cell);
+  if (dc >= 0) {
+    return withPath(state, dc, [cell], { drawing: dc, redraws: state.redraws + (state.paths[dc].length > 1 ? 1 : 0) });
+  }
+  const o = ownerAt(state, cell);
+  if (o < 0) return state;
+  const p = state.paths[o];
+  if (p[p.length - 1] === cell && !isComplete(state, o)) return { ...state, drawing: o };
+  return withPath(state, o, p.slice(0, p.indexOf(cell) + 1), { drawing: o, redraws: state.redraws + 1 });
+}
+function extendDrag(state, cell) {
+  const c = state.drawing;
+  if (state.status !== 'playing' || c === null) return state;
+  const p = state.paths[c], last = p[p.length - 1];
+  if (cell === last || !isAdjacent(state.size, last, cell)) return state;
+  if (p.length >= 2 && cell === p[p.length - 2]) return withPath(state, c, p.slice(0, -1));
+  if (p.includes(cell)) return withPath(state, c, p.slice(0, p.indexOf(cell) + 1));
+  if (isComplete(state, c)) return state;
+  const dc = dotColorAt(state, cell);
+  if (dc >= 0 && dc !== c) return state;
+  const o = ownerAt(state, cell);
+  if (o >= 0 && o !== c) {
+    const cut = withPath(state, o, state.paths[o].slice(0, state.paths[o].indexOf(cell)), { redraws: state.redraws + 1 });
+    return withPath(cut, c, p.concat(cell));
+  }
+  return withPath(state, c, p.concat(cell));
+}
+function coveredCount(state) {
+  const set = new Set(state.paths.flat());
+  for (const d of state.dots) { set.add(d[0]); set.add(d[1]); }
+  return set.size;
+}
+function connectedCount(state) {
+  return state.dots.reduce((n, _, c) => n + (isComplete(state, c) ? 1 : 0), 0);
+}
+function endDrag(state) {
+  const next = { ...state, drawing: null };
+  if (state.status !== 'playing') return { state: next, event: 'none' };
+  if (connectedCount(next) !== next.dots.length) return { state: next, event: 'none' };
+  if (coveredCount(next) === next.size * next.size) return { state: { ...next, status: 'won' }, event: 'won' };
+  return { state: next, event: 'almost' };
+}
+function resetPaths(state) {
+  const had = state.paths.some(p => p.length > 0);
+  return { ...state, paths: state.dots.map(() => []), drawing: null, redraws: state.redraws + (had ? 1 : 0) };
+}
+function isPerfect(state) { return state.status === 'won' && state.redraws === 0; }
+function tick(state, seconds) {
+  return state.status === 'playing' ? { ...state, elapsed: state.elapsed + seconds } : state;
+}
+function updateBest(best, level, seconds) {
+  const isNew = best[level] === undefined || seconds < best[level];
+  return { best: isNew ? { ...best, [level]: seconds } : best, isNew };
+}
+function recordWin(stats, perfect) {
+  return { solved: stats.solved + 1, perfect: stats.perfect + (perfect ? 1 : 0) };
+}
+const BEST_KEY = 'cnn-conecte-os-pontos:best';
+const STATS_KEY = 'cnn-conecte-os-pontos:stats';
+const LEVEL_KEY = 'cnn-conecte-os-pontos:level';
+function loadBest(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(BEST_KEY));
+    return p !== null && typeof p === 'object' && !Array.isArray(p) ? p : {};
+  } catch (e) { return {}; }
+}
+function saveBest(storage, best) {
+  try { storage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* storage indisponível */ }
+}
+function loadStats(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(STATS_KEY));
+    if (p !== null && typeof p === 'object' && !Array.isArray(p)) return { solved: Number(p.solved) || 0, perfect: Number(p.perfect) || 0 };
+  } catch (e) { /* cai no padrão */ }
+  return { solved: 0, perfect: 0 };
+}
+function saveStats(storage, stats) {
+  try { storage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* storage indisponível */ }
+}
+function loadLevel(storage) {
+  try { const v = storage.getItem(LEVEL_KEY); return CONECTE_CONFIG.levels[v] ? v : 'facil'; } catch (e) { return 'facil'; }
+}
+function saveLevel(storage, level) {
+  try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
+}
+const LOGIC_EXPORTS = ['CONECTE_CONFIG', 'COLORS', 'mulberry32', 'formatTime', 'neighbors', 'isAdjacent', 'stepsBetween', 'serpentine', 'backbite', 'randomHamiltonianPath', 'splitPath', 'generatePuzzle', 'newGameState', 'dotColorAt', 'ownerAt', 'isComplete', 'startDrag', 'extendDrag', 'endDrag', 'coveredCount', 'connectedCount', 'resetPaths', 'isPerfect', 'tick', 'updateBest', 'recordWin', 'loadBest', 'saveBest', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel'];
+</script>
+<script id="conecte-os-pontos-ui">
+let storage;
+try { storage = window.localStorage; storage.getItem('cnn-probe'); }
+catch (e) {
+  const mem = {};
+  storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+}
+const $ = id => document.getElementById(id);
+const resultModal = $('result-modal');
+const helpModal = $('help-modal');
+function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
+function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg';
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+function requestRewardedAd() {
+  // TODO: integrar anúncio recompensado (GPT rewarded) aqui
+  return Promise.resolve(true);
+}
+function isTypingTarget(t) {
+  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+}
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+for (const d of [resultModal, helpModal]) {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+}
+$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+function bindLevels(container, current, onChange) {
+  const btns = [...container.querySelectorAll('button')];
+  function mark(level) { for (const b of btns) b.setAttribute('aria-checked', String(b.dataset.level === level)); }
+  mark(current);
+  for (const b of btns) b.addEventListener('click', () => { if (b.dataset.level !== container.dataset.value) { onChange(b.dataset.level, mark); } });
+  container.dataset.value = current;
+  return level => { container.dataset.value = level; mark(level); };
+}
+const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
+
+const cfg = CONECTE_CONFIG;
+const firstVisit = storage.getItem(STATS_KEY) === null;
+let best = loadBest(storage);
+let stats = loadStats(storage);
+saveStats(storage, stats);
+let level = loadLevel(storage);
+let state = null;
+let lastPtr = null;
+let lastResult = null;
+const svg = $('board');
+const NS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+const setLevelMark = bindLevels($('levels'), level, l => {
+  if (!confirmLoss()) return;
+  level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
+});
+function confirmLoss() {
+  return !(state && state.status === 'playing' && state.paths.some(p => p.length > 0)) || window.confirm(CONFIRM_MSG);
+}
+function newGameUI() {
+  state = newGameState(level, generatePuzzle(level, Math.random, cfg));
+  lastPtr = null;
+  render();
+}
+
+function render() {
+  const n = state.size;
+  svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
+  svg.textContent = '';
+  const center = i => [(i % n) + .5, Math.floor(i / n) + .5];
+  state.paths.forEach((p, c) => {
+    for (const i of p) { const [x, y] = center(i); svg.appendChild(s('rect', { x: x - .5, y: y - .5, width: 1, height: 1, fill: COLORS[c], 'fill-opacity': .18 })); }
+  });
+  for (let i = 1; i < n; i++) {
+    svg.appendChild(s('line', { x1: i, y1: 0, x2: i, y2: n, stroke: '#d0d0d0', 'stroke-width': .03 }));
+    svg.appendChild(s('line', { x1: 0, y1: i, x2: n, y2: i, stroke: '#d0d0d0', 'stroke-width': .03 }));
+  }
+  state.paths.forEach((p, c) => {
+    if (p.length < 2) return;
+    svg.appendChild(s('polyline', { points: p.map(i => center(i).join(',')).join(' '), fill: 'none', stroke: COLORS[c], 'stroke-width': .36, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  });
+  state.dots.forEach((d, c) => {
+    for (const i of d) {
+      const [x, y] = center(i);
+      const dot = s('circle', { cx: x, cy: y, r: .32, fill: COLORS[c] });
+      dot.setAttribute('aria-label', 'Ponto da cor ' + (c + 1));
+      svg.appendChild(dot);
+    }
+  });
+  $('pairs').textContent = 'Pares: ' + connectedCount(state) + '/' + state.dots.length;
+  $('filled').textContent = 'Preenchido: ' + Math.round(100 * coveredCount(state) / (n * n)) + '%';
+  $('time').textContent = 'Tempo: ' + formatTime(state.elapsed);
+  setLevelMark(state.level);
+}
+
+function cellFromEvent(e) {
+  const rect = svg.getBoundingClientRect();
+  const n = state.size;
+  const bw = 2; // borda
+  const w = rect.width - bw * 2;
+  const c = Math.floor((e.clientX - rect.left - bw) / (w / n));
+  const r = Math.floor((e.clientY - rect.top - bw) / (w / n));
+  if (c < 0 || r < 0 || c >= n || r >= n) return null;
+  return r * n + c;
+}
+svg.addEventListener('pointerdown', e => {
+  if (state.status !== 'playing' || anyModalOpen()) return;
+  const cell = cellFromEvent(e);
+  if (cell === null) return;
+  try { svg.setPointerCapture(e.pointerId); } catch (err) { /* pointer sintético */ }
+  state = startDrag(state, cell);
+  lastPtr = cell;
+  render();
+});
+svg.addEventListener('pointermove', e => {
+  if (state.drawing === null) return;
+  const cell = cellFromEvent(e);
+  if (cell === null || cell === lastPtr) return;
+  const steps = stepsBetween(state.size, lastPtr, cell);
+  if (steps === null) return;
+  for (const st of steps) state = extendDrag(state, st);
+  lastPtr = cell;
+  render();
+});
+function release() {
+  if (state.drawing === null) return;
+  const res = endDrag(state);
+  state = res.state;
+  lastPtr = null;
+  render();
+  if (res.event === 'almost') showToast('Quase lá! Preencha toda a grade');
+  if (res.event === 'won') finish();
+}
+svg.addEventListener('pointerup', release);
+svg.addEventListener('pointercancel', release);
+
+function finish() {
+  const perfect = isPerfect(state);
+  const r = updateBest(best, state.level, state.elapsed);
+  best = r.best; saveBest(storage, best);
+  stats = recordWin(stats, perfect); saveStats(storage, stats);
+  lastResult = { level: state.level, seconds: state.elapsed, isNew: r.isNew, perfect };
+  openResultModal(true);
+}
+function openResultModal(won) {
+  const content = $('result-content'), actions = $('result-actions');
+  content.textContent = ''; actions.textContent = '';
+  if (won && lastResult) {
+    $('result-title').textContent = 'Parabéns!';
+    if (lastResult.perfect) content.appendChild(el('p', { class: 'center' }, el('span', { class: 'badge', text: 'Perfeita!' })));
+    content.appendChild(el('p', { class: 'center', text: 'Tempo: ' + formatTime(lastResult.seconds) }));
+    if (lastResult.isNew) content.appendChild(el('p', { class: 'center' }, el('strong', { text: 'Novo recorde!' })));
+    content.appendChild(el('p', { class: 'center', text: 'Recorde do nível: ' + formatTime(best[lastResult.level]) }));
+    const next = el('button', { type: 'button', class: 'btn-main', text: 'Próxima fase' });
+    next.addEventListener('click', () => { closeModals(); newGameUI(); });
+    actions.appendChild(next);
+  } else {
+    $('result-title').textContent = 'Estatísticas';
+    const ul = el('ul', { class: 'best-list' });
+    for (const [l, name] of [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']]) {
+      ul.appendChild(el('li', null, el('span', { text: name }), el('strong', { text: best[l] === undefined ? '—' : formatTime(best[l]) })));
+    }
+    ul.appendChild(el('li', null, el('span', { text: 'Fases resolvidas' }), el('strong', { text: String(stats.solved) })));
+    ul.appendChild(el('li', null, el('span', { text: 'Fases perfeitas' }), el('strong', { text: String(stats.perfect) })));
+    content.append(el('p', { class: 'center', text: 'Melhores tempos:' }), ul);
+  }
+  if (!resultModal.open) resultModal.showModal();
+}
+$('btn-stats').addEventListener('click', () => openResultModal(false));
+$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
+$('btn-reset').addEventListener('click', () => { state = resetPaths(state); render(); });
+setInterval(() => {
+  if (document.visibilityState === 'visible' && state.status === 'playing' && !anyModalOpen()) { state = tick(state, 1); $('time').textContent = 'Tempo: ' + formatTime(state.elapsed); }
+}, 1000);
+
+newGameUI();
+if (firstVisit) helpModal.showModal();
+</script>
+</body>
+</html>

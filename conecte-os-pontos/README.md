@@ -1,3 +1,5 @@
-# Conecte os pontos
+# Conecte os Pontos
 
-Em breve: Conecte os pontos. Pasta independente, ver README da raiz.
+Conecte os pontos em um único `index.html`. Pasta independente, ver README da raiz.
+
+Testes: `node --test conecte-os-pontos/tests/`
