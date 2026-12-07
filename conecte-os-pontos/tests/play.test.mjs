@@ -57,3 +57,8 @@ test('recordes e estatísticas', () => {
   const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.deepEqual(L.loadStats(boom), { solved: 0, perfect: 0 }); assert.equal(L.loadLevel(boom), 'facil');
 });
+test('resetPaths depois da vitória não altera nada (tabuleiro não fica travado vazio)', () => {
+  const s = L.endDrag(draw(L.endDrag(draw(fresh(), [0, 1, 2])).state, [3, 6, 7, 4, 5, 8])).state;
+  assert.equal(s.status, 'won');
+  assert.equal(L.resetPaths(s), s);
+});

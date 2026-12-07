@@ -257,6 +257,7 @@ function endDrag(state) {
   return { state: next, event: 'almost' };
 }
 function resetPaths(state) {
+  if (state.status !== 'playing') return state;
   const had = state.paths.some(p => p.length > 0);
   return { ...state, paths: state.dots.map(() => []), drawing: null, redraws: state.redraws + (had ? 1 : 0) };
 }
@@ -325,7 +326,7 @@ function requestRewardedAd() {
   return Promise.resolve(true);
 }
 function isTypingTarget(t) {
-  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+  return !!(t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]'));
 }
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);

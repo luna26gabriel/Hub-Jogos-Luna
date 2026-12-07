@@ -253,7 +253,7 @@ function requestRewardedAd() {
   return Promise.resolve(true);
 }
 function isTypingTarget(t) {
-  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+  return !!(t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]'));
 }
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -297,7 +297,8 @@ function schedule() {
 function setState(next) {
   const prev = state.status;
   state = next;
-  if (prev !== state.status && (state.status === 'over' || state.status === 'won')) {
+  const changed = prev !== state.status;
+  if (changed && (state.status === 'over' || state.status === 'won')) {
     const r = updateRecord(record, state.wrap, state.score);
     record = r.record;
     saveRecord(storage, record);
@@ -305,9 +306,9 @@ function setState(next) {
     render();
     openResultModal(true);
   } else render();
-  schedule();
+  if (changed) schedule();
 }
-function tick() { setState(step(state, Math.random, cfg)); }
+function tick() { timer = null; setState(step(state, Math.random, cfg)); if (state.status === 'playing') schedule(); }
 
 function dirInput(dir) {
   if (state.status === 'paused') return;
@@ -360,10 +361,12 @@ function render() {
 window.addEventListener('resize', draw);
 
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', W: 'up', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right' };
+document.addEventListener('keyup', e => { if ((e.key === ' ' || e.code === 'Space') && e.target && e.target.closest && e.target.closest('button') && !anyModalOpen()) e.preventDefault(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, input'); if (b && !b.closest('dialog')) b.blur(); });
+$('btn-help').addEventListener('click', () => autoPause());
 document.addEventListener('keydown', e => {
   if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || anyModalOpen()) return;
   if (e.key === ' ' || e.code === 'Space') {
-    if (e.target && e.target.closest && e.target.closest('button')) return;
     e.preventDefault(); startOrPause();
   } else if (KEYS[e.key]) {
     e.preventDefault(); dirInput(KEYS[e.key]);
@@ -418,7 +421,7 @@ function openResultModal(ended) {
   }
   if (!resultModal.open) resultModal.showModal();
 }
-$('btn-stats').addEventListener('click', () => { autoPause(); openResultModal(false); });
+$('btn-stats').addEventListener('click', () => { autoPause(); openResultModal((state.status === 'over' || state.status === 'won') && !!lastResult); });
 
 render();
 if (firstVisit) helpModal.showModal();

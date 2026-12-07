@@ -105,6 +105,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <div class="actions">
       <button id="btn-guess" type="button" class="btn-sec">Chutar a palavra</button>
       <button id="btn-hint" type="button" class="btn-sec">Dica (custa 1 erro)</button>
+      <button id="btn-new" type="button" class="btn-sec">Novo jogo</button>
     </div>
     <form id="guess-form" class="guess-form" hidden>
       <input id="guess-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Palavra inteira" placeholder="Digite a palavra">
@@ -319,7 +320,7 @@ function requestRewardedAd() {
   return Promise.resolve(true);
 }
 function isTypingTarget(t) {
-  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+  return !!(t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]'));
 }
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -477,6 +478,10 @@ resultModal.addEventListener('close', () => {
   if (!adBusy && state.status === 'lost' && canWatchAd(state, cfg)) { commit(giveUp(state)); }
 });
 $('btn-stats').addEventListener('click', openResultModal);
+$('btn-new').addEventListener('click', () => {
+  if (state.status === 'playing' && (state.guessed.length || state.errors) && !window.confirm(CONFIRM_MSG)) return;
+  state = startNew(); saveGame(storage, state); $('guess-form').hidden = true; render();
+});
 
 render();
 if (state.status !== 'playing') openResultModal();

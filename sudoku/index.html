@@ -409,7 +409,7 @@ function requestRewardedAd() {
   return Promise.resolve(true);
 }
 function isTypingTarget(t) {
-  return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+  return !!(t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]'));
 }
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -606,7 +606,7 @@ function openResultModal(ended) {
   }
   if (!resultModal.open) resultModal.showModal();
 }
-$('btn-stats').addEventListener('click', () => openResultModal(false));
+$('btn-stats').addEventListener('click', () => openResultModal(state.status !== 'playing' && !!lastResult));
 
 setInterval(() => {
   if (document.visibilityState !== 'visible' || !state || state.status !== 'playing' || anyModalOpen()) return;
