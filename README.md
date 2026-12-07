@@ -54,3 +54,11 @@ O jogo deve ser embutido como **iframe em tamanho total**, com largura de 100% e
 ```
 
 O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos). Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
+
+## Tema (fonte e cor)
+
+A fonte do portal está em `fonts/` (woff2, família "Portal", pesos 400/500/700 embutidos; o 300 não é usado) e o vermelho de destaque é `#dc3636`. Como cada jogo precisa continuar sendo um arquivo único, a fonte é embutida em base64 dentro de cada `index.html`. Para trocar a fonte ou a cor, edite as constantes no topo de `tools/apply-theme.mjs` e rode:
+
+```
+node tools/apply-theme.mjs
+```

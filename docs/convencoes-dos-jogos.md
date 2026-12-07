@@ -62,11 +62,11 @@ O tempo também entra por parâmetro (`now: number`, em ms) em toda função pur
 - Abaixo de 992px: laterais escondidas; `#ad-bottom` (`data-ad-sizes="320x100,300x100"`) fixo no rodapé, centralizado, com 320x100 (300x100 abaixo de 340px de largura), e `body { padding-bottom: 116px }`.
 - Blocos de anúncio cinza `#e5e5e5`, texto `#6b6b6b`: "Publicidade" e o tamanho. Os ids `ad-left`, `ad-right` e `ad-bottom` são fixos, para a futura integração com o GPT.
 - No mobile, a área do jogo (cabeçalho, controles e tabuleiro) cabe acima do anúncio fixo **sem rolagem** em 375×667 e em 320×568, usando `min()` com `vw` e `dvh` (com fallback em `vh`), como o `#board` do Termo. Nunca pode haver rolagem horizontal.
-- Cores: destaque/cabeçalho `#cc0000`, acerto `#2e8b57`, aviso `#d4a017`, neutro `#6b6b6b`, texto `#1a1a1a`, fundo `#fff`. Fonte `system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`.
+- Cores: destaque/cabeçalho `#dc3636`, acerto `#2e8b57`, aviso `#d4a017`, neutro `#6b6b6b`, texto `#1a1a1a`, fundo `#fff`. Fonte `"Portal"` (arquivos em `fonts/`, embutidos em base64 em cada `index.html` por `node tools/apply-theme.mjs`), com fallback `system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`.
 
 ## Cabeçalho, nível e controles
 
-- `<header>` com `<h1>` (título exibido), borda inferior `3px solid #cc0000`, e os botões "?" (`aria-label="Como jogar"`) e "📊" (`aria-label="Estatísticas"`).
+- `<header>` com `<h1>` (título exibido), borda inferior `3px solid #dc3636`, e os botões "?" (`aria-label="Como jogar"`) e "📊" (`aria-label="Estatísticas"`).
 - Seletor de nível: `<div class="levels" role="radiogroup" aria-label="Nível">` com três `<button role="radio" aria-checked>`: Fácil, Médio, Difícil. O último nível escolhido fica salvo em `cnn-<pasta>:level`. Trocar de nível ou clicar em "Novo jogo" com uma partida em andamento (pelo menos uma jogada feita e status `playing`) pede `confirm('Começar uma nova partida? O progresso atual será perdido.')`.
 - O teclado físico é ignorado quando há um `<dialog>` aberto, quando Ctrl/Meta/Alt estão pressionados ou quando o foco está em `input`, `textarea`, `select` ou `[contenteditable]`.
 - Toast (`#toast`, `aria-live="polite"`) com o mesmo visual do Termo, por 1,5s.
@@ -74,7 +74,7 @@ O tempo também entra por parâmetro (`now: number`, em ms) em toda função pur
 ## Modais
 
 - Um `<dialog id="result-modal">` e um `<dialog id="help-modal">`, com o mesmo CSS do Termo. Fecham com Esc, com o botão ✕ (`data-close`) e com clique fora. A ajuda abre sozinha na primeira visita, quando a chave principal de estatísticas do jogo ainda não existe no storage.
-- O modal de resultado tem uma estrutura só; o que muda é o título: vitória **"Parabéns!"**, derrota **"Não foi dessa vez"**, e **"Estatísticas"** quando aberto pelo 📊 durante a partida. Embaixo, as estatísticas do jogo e um botão principal "Jogar de novo" (vermelho `#cc0000`, como o `.btn-ad` do Termo).
+- O modal de resultado tem uma estrutura só; o que muda é o título: vitória **"Parabéns!"**, derrota **"Não foi dessa vez"**, e **"Estatísticas"** quando aberto pelo 📊 durante a partida. Embaixo, as estatísticas do jogo e um botão principal "Jogar de novo" (vermelho `#dc3636`, como o `.btn-ad` do Termo).
 - Anúncio recompensado, nos jogos que o têm: `requestRewardedAd(): Promise<boolean>` no bloco de UI, que hoje faz `return Promise.resolve(true);` com o comentário `// TODO: integrar anúncio recompensado (GPT rewarded) aqui`. O botão fica desabilitado enquanto a promessa não resolve, e a quantidade é configurável em `<JOGO>_CONFIG.ads.maxPerGame`.
 
 ## Storage
