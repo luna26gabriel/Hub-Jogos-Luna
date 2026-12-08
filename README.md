@@ -7,15 +7,25 @@ Coleção de mini-jogos que rodam no navegador.
 - Uma pasta por jogo. Nenhum arquivo é compartilhado entre pastas.
 - O entregável de cada jogo é `<pasta>/index.html`, um único arquivo que funciona sozinho, inclusive via `file://`.
 
-| Pasta | Jogo | Status |
-| --- | --- | --- |
-| `termo/` | Palavra do Dia | em desenvolvimento |
-| `forca/` | Forca | pronto para revisão |
-| `memoria/` | Jogo da Memória | pronto para revisão |
-| `cobrinha/` | Jogo da Cobrinha | pronto para revisão |
-| `caca-palavras/` | Caça-palavras | pronto para revisão |
-| `sudoku/` | Sudoku | pronto para revisão |
-| `conecte-os-pontos/` | Conecte os Pontos | pronto para revisão |
+## Status dos jogos
+
+| Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
+| --- | --- | --- | --- | --- | --- | --- |
+| `termo/` | Palavra do Dia | 0.1.0 | 🟢 29 passando | 🟡 espaços reservados | 🟡 em desenvolvimento | 🟢 listas geradas |
+| `forca/` | Forca | 0.1.0 | 🟢 16 passando | 🟡 espaços reservados | 🟡 pronto para revisão | 🔴 palavras a revisar |
+| `memoria/` | Jogo da Memória | 0.1.0 | 🟢 11 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
+| `cobrinha/` | Jogo da Cobrinha | 0.1.0 | 🟢 13 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
+| `caca-palavras/` | Caça-palavras | 0.1.0 | 🟢 12 passando | 🟡 espaços reservados | 🟡 pronto para revisão | 🔴 temas a revisar |
+| `sudoku/` | Sudoku | 0.1.0 | 🟢 18 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
+| `conecte-os-pontos/` | Conecte os Pontos | 0.1.0 | 🟢 17 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
+
+Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
+
+- **Versão**: versão do jogo, no formato `maior.menor.correção`. Suba-a aqui a cada mudança publicada.
+- **Testes**: resultado de `node --test` para os testes de lógica da pasta (os testes não cobrem a interface).
+- **Publicidade**: hoje todos os jogos têm só os espaços reservados (laterais 300x600/300x250 no desktop e rodapé 320x100/300x100 no mobile), sem GPT ligado. O anúncio recompensado ("assistir anúncio e ganhar chance extra") é um ponto vazio em `requestRewardedAd()` com `TODO`. Fica 🟢 quando os blocos e o recompensado estiverem integrados ao GAM.
+- **Jogabilidade**: fica 🟢 depois de alguém jogar no desktop e no celular e aprovar.
+- **Conteúdo**: textos e listas que precisam de revisão humana (veja [Conteúdo a revisar](#conteúdo-a-revisar)).
 
 ## Testes
 
@@ -25,7 +35,7 @@ Requer Node.js 18 ou superior, sem dependências npm.
 node --test
 ```
 
-Para um jogo só: `node --test <pasta>/tests/`. Regras e convenções comuns: [docs/regras-dos-jogos.md](docs/regras-dos-jogos.md) e [docs/convencoes-dos-jogos.md](docs/convencoes-dos-jogos.md).
+Para um jogo só: `node --test "<pasta>/tests/*.test.mjs"` (com as aspas). Regras e convenções comuns: [docs/regras-dos-jogos.md](docs/regras-dos-jogos.md) e [docs/convencoes-dos-jogos.md](docs/convencoes-dos-jogos.md).
 
 ## Conteúdo a revisar
 
