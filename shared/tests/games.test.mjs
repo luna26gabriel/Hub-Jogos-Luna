@@ -7,7 +7,7 @@ import { applyTheme, loadParts } from '../../tools/apply-theme.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Cada task de jogo acrescenta a sua pasta aqui.
-const THEMED = ['termo', 'forca', 'memoria', 'cobrinha', 'caca-palavras', 'sudoku'];
+const THEMED = ['termo', 'forca', 'memoria', 'cobrinha', 'caca-palavras', 'sudoku', 'conecte-os-pontos'];
 
 const parts = loadParts(root);
 const themeVars = new Set([...parts.themeCss.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
