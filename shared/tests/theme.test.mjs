@@ -86,3 +86,17 @@ test('applyTheme não mexe em $ do conteúdo', () => {
   const out = applyTheme('<html><head><style>\n</style></head></html>', { ...parts, themeJs: "x = '$&$1';" });
   assert.ok(out.includes("x = '$&$1';"));
 });
+
+test('applyTheme em CRLF: blocos uma vez, continua CRLF e idempotente', () => {
+  const html = '<!DOCTYPE html>\r\n<html><head><style>\r\n/*FONTS:START*/\r\nx\r\n/*FONTS:END*/\r\nbody{}</style></head><body></body></html>\r\n';
+  const once = applyTheme(html, parts);
+  assert.equal(once.match(/THEME:START/g).length, 1);
+  assert.equal(once.match(/shared-theme/g).length, 1);
+  assert.doesNotMatch(once, /(?<!\r)\n/);
+  assert.equal(applyTheme(once, parts), once);
+});
+test('applyTheme: partes em CRLF dão o mesmo resultado que em LF', () => {
+  const html = '<html><head><style>\n</style></head></html>';
+  const crlfParts = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.replace(/\n/g, '\r\n')]));
+  assert.equal(applyTheme(html, crlfParts), applyTheme(html, parts));
+});

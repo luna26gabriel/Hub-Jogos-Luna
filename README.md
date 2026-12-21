@@ -23,7 +23,7 @@ Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação �
 
 - **Versão**: versão do jogo, no formato `maior.menor.correção`. Suba-a aqui a cada mudança publicada.
 - **Testes**: resultado de `node --test` para os testes de lógica da pasta (os testes não cobrem a interface).
-- **Publicidade**: hoje todos os jogos têm só os espaços reservados (laterais 300x600/300x250 no desktop e rodapé 320x100/300x100 no mobile), sem GPT ligado. O anúncio recompensado ("assistir anúncio e ganhar chance extra") é um ponto vazio em `requestRewardedAd()` com `TODO`. Fica 🟢 quando os blocos e o recompensado estiverem integrados ao GAM.
+- **Publicidade**: desligada por enquanto (laterais, faixa do rodapé e anúncio recompensado escondidos; veja [Publicidade desligada](#publicidade-desligada) para religar). Fica 🟢 quando os blocos e o recompensado estiverem integrados ao GAM.
 - **Jogabilidade**: fica 🟢 depois de alguém jogar no desktop e no celular e aprovar.
 - **Conteúdo**: textos e listas que precisam de revisão humana (veja [Conteúdo a revisar](#conteúdo-a-revisar)).
 

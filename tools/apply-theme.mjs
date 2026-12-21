@@ -29,7 +29,16 @@ export function loadParts(root = ROOT) {
   };
 }
 
-export function applyTheme(html, { fontsBlock, themeCss, themeJs }) {
+const lf = s => s.replace(/\r\n/g, '\n');
+
+export function applyTheme(html, parts) {
+  // Trabalha em LF e devolve com a quebra de linha original (checkout com core.autocrlf=true tem CRLF).
+  const crlf = html.includes('\r\n');
+  const out = applyThemeLf(lf(html), { fontsBlock: lf(parts.fontsBlock), themeCss: lf(parts.themeCss), themeJs: lf(parts.themeJs) });
+  return crlf ? out.replace(/\n/g, '\r\n') : out;
+}
+
+function applyThemeLf(html, { fontsBlock, themeCss, themeJs }) {
   const fontsRe = /\/\*FONTS:START\*\/[\s\S]*?\/\*FONTS:END\*\/\n/;
   if (fontsRe.test(html)) html = html.replace(fontsRe, () => fontsBlock);
   else html = html.replace('<style>\n', () => '<style>\n' + fontsBlock);
