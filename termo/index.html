@@ -116,14 +116,15 @@ dialog::backdrop { background: var(--backdrop); }
 :root[data-ads="off"] .page { grid-template-columns: minmax(0, 1fr); gap: 0; }
 
 dialog.start-screen { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; background: var(--bg); box-shadow: none; }
-dialog.start-screen[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+dialog.start-screen[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+.start-screen .start-body { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(320px, 100%); }
 .start-screen h1 { margin: 0 0 4px; font-size: 32px; padding-bottom: 8px; border-bottom: 3px solid var(--gold); }
-.start-screen p { margin: 0 0 12px; color: var(--muted); }
-.start-screen .btn-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(320px, 100%); padding: 14px 18px; border: 1px solid var(--gold); border-radius: 8px; background: var(--gold); color: var(--on-gold); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.start-screen p { margin: 0; color: var(--muted); }
+.start-screen .btn-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px 18px; border: 1px solid var(--gold); border-radius: 8px; background: var(--gold); color: var(--on-gold); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .start-screen .btn-start:disabled { background: var(--surface); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
 .theme-btn { width: 40px; height: 40px; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
 .theme-btn:hover { background: var(--surface-2); }
-.badge { font-size: 12px; font-weight: 700; color: var(--gold-strong); border: 1px solid var(--gold-strong); border-radius: 999px; padding: 1px 8px; }
+.start-screen .badge { font-size: 12px; font-weight: 700; color: var(--gold-strong); border: 1px solid var(--gold-strong); border-radius: 999px; padding: 1px 8px; }
 /*THEME:END*/
 * { box-sizing: border-box; }
 html, body { margin: 0; }
