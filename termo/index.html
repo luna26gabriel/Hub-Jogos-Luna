@@ -744,7 +744,7 @@ document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
   if (e.ctrlKey || e.metaKey || e.altKey || state.status !== 'playing' || anyModalOpen()) return;
-  if (t && t.closest && t.closest('a[href]')) return;
+  if (e.key === 'Enter' && t && t.closest && t.closest('a[href]')) return;
   if (e.key === 'Enter') {
     // Só as teclas da tela ativam a si mesmas no Enter (click handler); evita envio duplo.
     if (t && t.closest && t.closest('#keyboard')) return;
