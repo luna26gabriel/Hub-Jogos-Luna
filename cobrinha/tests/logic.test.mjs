@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadLogic } from './load-logic.mjs';
 
 const L = loadLogic();
-const cfg = L.COBRINHA_CONFIG;
+const cfg = { ...L.COBRINHA_CONFIG, ads: { ...L.COBRINHA_CONFIG.ads, enabled: true } };
 const play = s => ({ ...s, status: 'playing' });
 const S = (snake, extra) => play({ ...L.newGame(cfg, L.mulberry32(1), false), snake, food: { x: 0, y: 0 }, ...extra });
 const R = () => L.mulberry32(1);
@@ -76,6 +76,17 @@ test('pausa e anúncio para continuar', () => {
   assert.equal(back.status, 'ready'); assert.equal(back.score, 30); assert.equal(back.adsUsed, 1);
   const again = L.step(play(back), R(), cfg);
   assert.equal(again.status, 'over'); assert.ok(!L.canWatchAd(again, cfg));
+});
+test('publicidade desligada: sem anúncio recompensado', () => {
+  const over = L.step(S([{ x: 16, y: 3 }, { x: 15, y: 3 }, { x: 14, y: 3 }], { score: 30 }), R(), L.COBRINHA_CONFIG);
+  assert.equal(over.status, 'over'); assert.ok(over.beforeCrash);
+  assert.equal(L.COBRINHA_CONFIG.ads.enabled, false);
+  assert.equal(L.canWatchAd(over, L.COBRINHA_CONFIG), false);
+  assert.equal(L.applyAdReward(over, L.COBRINHA_CONFIG), over);
+});
+test('com publicidade ligada a recompensa continua funcionando', () => {
+  const over = L.step(S([{ x: 16, y: 3 }, { x: 15, y: 3 }, { x: 14, y: 3 }], { score: 30 }), R(), cfg);
+  assert.equal(L.canWatchAd(over, cfg), true);
 });
 test('recorde por modo', () => {
   const r = L.updateRecord({ walls: 0, wrap: 0 }, false, 120);
