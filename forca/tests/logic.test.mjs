@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadLogic } from './load-logic.mjs';
 
 const L = loadLogic();
-const cfg = L.FORCA_CONFIG;
+const cfg = { ...L.FORCA_CONFIG, ads: { ...L.FORCA_CONFIG.ads, enabled: true } };
 const g = w => L.newGame({ category: 'Teste', word: w });
 
 test('normalizeLetter / isGuessable', () => {
@@ -69,6 +69,18 @@ test('anúncio: volta a 5 erros uma vez; desistir revela', () => {
   assert.equal(s.status, 'lost'); assert.ok(!L.canWatchAd(s, cfg)); assert.ok(L.isFinal(s, cfg));
   const fresh = { ...g('KIWI'), errors: 6, status: 'lost' };
   assert.ok(L.isFinal(L.giveUp(fresh), cfg)); assert.ok(L.giveUp(fresh).revealed);
+});
+test('publicidade desligada: derrota é final, sem anúncio recompensado', () => {
+  const lost = { ...g('KIWI'), errors: 6, status: 'lost' };
+  assert.equal(L.FORCA_CONFIG.ads.enabled, false);
+  assert.equal(L.canWatchAd(lost, L.FORCA_CONFIG), false);
+  assert.ok(L.isFinal(lost, L.FORCA_CONFIG));
+  const r = L.syncStats(lost, L.emptyStats(), L.FORCA_CONFIG);
+  assert.equal(r.stats.played, 1); assert.ok(r.state.recorded);
+});
+test('com publicidade ligada a recompensa continua funcionando', () => {
+  const lost = { ...g('KIWI'), errors: 6, status: 'lost' };
+  assert.equal(L.canWatchAd(lost, cfg), true);
 });
 test('recordResult e sequência', () => {
   let s = L.recordResult(L.emptyStats(), true); s = L.recordResult(s, true);
