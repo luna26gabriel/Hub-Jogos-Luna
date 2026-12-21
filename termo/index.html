@@ -95,7 +95,7 @@ header button:hover { background: var(--surface-2); }
 .btn-main[hidden], .btn-sec[hidden] { display: none; }
 .btn-sec, .levels button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .btn-sec:hover, .levels button:hover { background: var(--surface-2); }
-.btn-sec:disabled { opacity: .45; cursor: default; }
+.btn-sec:disabled { color: var(--muted); border-color: var(--line); cursor: not-allowed; }
 .btn-sec[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .btn-ad { display: block; width: 100%; margin: 0 0 16px; padding: 12px; border: 0; border-radius: 6px; background: var(--gold); color: var(--on-gold); font: inherit; font-weight: 700; cursor: pointer; }
 .btn-ad[hidden] { display: none; }
@@ -121,6 +121,8 @@ dialog.start-screen[open] { display: flex; flex-direction: column; align-items: 
 .start-screen p { margin: 0 0 12px; color: var(--muted); }
 .btn-start { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(320px, 100%); padding: 14px 18px; border: 1px solid var(--gold); border-radius: 8px; background: var(--gold); color: var(--on-gold); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .btn-start:disabled { background: var(--surface); border-color: var(--line); color: var(--muted); cursor: default; }
+.theme-btn { width: 40px; height: 40px; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
+.theme-btn:hover { background: var(--surface-2); }
 .badge { font-size: 12px; font-weight: 700; color: var(--gold-strong); border: 1px solid var(--gold-strong); border-radius: 999px; padding: 1px 8px; }
 /*THEME:END*/
 * { box-sizing: border-box; }
@@ -265,8 +267,10 @@ if (typeof document !== 'undefined') {
         const local = document.getElementById('btn-local');
         const online = document.getElementById('btn-online');
         if (online) online.disabled = true;
-        dlg.addEventListener('cancel', e => e.preventDefault());
         let started = false;
+        dlg.addEventListener('cancel', e => e.preventDefault());
+        // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
+        dlg.addEventListener('close', () => { if (!started) dlg.showModal(); });
         if (local) local.addEventListener('click', () => {
           if (started) return;
           started = true;

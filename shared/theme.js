@@ -63,8 +63,10 @@ if (typeof document !== 'undefined') {
         const local = document.getElementById('btn-local');
         const online = document.getElementById('btn-online');
         if (online) online.disabled = true;
-        dlg.addEventListener('cancel', e => e.preventDefault());
         let started = false;
+        dlg.addEventListener('cancel', e => e.preventDefault());
+        // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
+        dlg.addEventListener('close', () => { if (!started) dlg.showModal(); });
         if (local) local.addEventListener('click', () => {
           if (started) return;
           started = true;
