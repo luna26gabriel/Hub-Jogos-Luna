@@ -8,8 +8,8 @@ import { applyTheme } from '../../tools/apply-theme.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cssText = readFileSync(path.join(dir, '..', 'theme.css'), 'utf8');
 const jsText = readFileSync(path.join(dir, '..', 'theme.js'), 'utf8');
-const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme } =
-  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme };')();
+const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, confirmLeave } =
+  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, confirmLeave };')();
 
 test('resolveTheme: escolha salva vence o sistema', () => {
   assert.equal(resolveTheme('dark', false), 'dark');
@@ -99,4 +99,15 @@ test('applyTheme: partes em CRLF dão o mesmo resultado que em LF', () => {
   const html = '<html><head><style>\n</style></head></html>';
   const crlfParts = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.replace(/\n/g, '\r\n')]));
   assert.equal(applyTheme(html, crlfParts), applyTheme(html, parts));
+});
+
+test('confirmLeave pergunta com a mensagem fixa e respeita a resposta', () => {
+  let asked;
+  assert.equal(confirmLeave(m => { asked = m; return true; }), true);
+  assert.equal(asked, 'Quer mesmo sair do jogo?');
+  assert.equal(LEAVE_MSG, 'Quer mesmo sair do jogo?');
+  assert.equal(confirmLeave(() => false), false);
+});
+test('confirmLeave: confirm que lança não deixa sair', () => {
+  assert.equal(confirmLeave(() => { throw new Error('x'); }), false);
 });

@@ -4,6 +4,11 @@ const THEME_KEY = 'cnn-jogos:theme';
 // Publicidade desligada por enquanto. Para religar: true aqui + ads.enabled nos *_CONFIG dos jogos.
 const ADS_ENABLED = false;
 
+const LEAVE_MSG = 'Quer mesmo sair do jogo?';
+function confirmLeave(confirmFn) {
+  try { return !!confirmFn(LEAVE_MSG); } catch (e) { return false; }
+}
+
 function resolveTheme(saved, prefersDark) {
   if (saved === 'dark' || saved === 'light') return saved;
   return prefersDark ? 'dark' : 'light';
@@ -74,12 +79,16 @@ if (typeof document !== 'undefined') {
           onLocal();
         });
         if (!dlg.open) dlg.showModal();
+        if (local) local.focus();
       },
     };
 
     paint();
     function bind() {
       for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.CNNTheme.toggle());
+      for (const link of document.querySelectorAll('.back-link--header')) {
+        link.addEventListener('click', e => { if (!confirmLeave(window.confirm.bind(window))) e.preventDefault(); });
+      }
       paint();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);

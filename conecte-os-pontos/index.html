@@ -101,6 +101,14 @@ dialog.start-screen[open] { display: flex; flex-direction: column; align-items: 
 .theme-btn { width: 40px; height: 40px; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
 .theme-btn:hover { background: var(--surface-2); }
 .start-screen .badge { font-size: 12px; font-weight: 700; color: var(--gold-strong); border: 1px solid var(--gold-strong); border-radius: 999px; padding: 1px 8px; }
+
+.back-link { align-self: flex-start; color: var(--gold-strong); text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.back-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.back-link--header { align-self: auto; display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 40px; height: 40px; padding: 0 6px; margin-right: 4px; font-size: 20px; line-height: 1; }
+.back-link--header .back-text { font-size: 16px; white-space: pre; }
+.back-link--header + h1 { flex: 1; min-width: 0; }
+@media (max-width: 399px) { .back-text { display: none; } }
 /*THEME:END*/
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -156,6 +164,11 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 const THEME_KEY = 'cnn-jogos:theme';
 // Publicidade desligada por enquanto. Para religar: true aqui + ads.enabled nos *_CONFIG dos jogos.
 const ADS_ENABLED = false;
+
+const LEAVE_MSG = 'Quer mesmo sair do jogo?';
+function confirmLeave(confirmFn) {
+  try { return !!confirmFn(LEAVE_MSG); } catch (e) { return false; }
+}
 
 function resolveTheme(saved, prefersDark) {
   if (saved === 'dark' || saved === 'light') return saved;
@@ -227,12 +240,16 @@ if (typeof document !== 'undefined') {
           onLocal();
         });
         if (!dlg.open) dlg.showModal();
+        if (local) local.focus();
       },
     };
 
     paint();
     function bind() {
       for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.CNNTheme.toggle());
+      for (const link of document.querySelectorAll('.back-link--header')) {
+        link.addEventListener('click', e => { if (!confirmLeave(window.confirm.bind(window))) e.preventDefault(); });
+      }
       paint();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
@@ -243,6 +260,7 @@ if (typeof document !== 'undefined') {
 </head>
 <body>
 <dialog id="start-screen" class="start-screen" aria-labelledby="start-title"><div class="start-body">
+  <a class="back-link" href="../index.html" aria-label="Voltar aos jogos">← Jogos</a>
   <h1 id="start-title">Conecte os Pontos</h1>
   <p class="start-sub">Escolha como jogar</p>
   <button type="button" id="btn-local" class="btn-main btn-start">Jogar local</button>
@@ -253,6 +271,7 @@ if (typeof document !== 'undefined') {
   <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
   <main class="game">
     <header>
+      <a class="back-link back-link--header" href="../index.html" aria-label="Voltar aos jogos"><span aria-hidden="true">←</span><span class="back-text"> Jogos</span></a>
       <h1>Conecte os Pontos</h1>
       <div class="header-btns">
         <button type="button" data-theme-toggle aria-label="Ativar modo escuro">☾</button>

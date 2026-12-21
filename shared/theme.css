@@ -87,3 +87,11 @@ dialog.start-screen[open] { display: flex; flex-direction: column; align-items: 
 .theme-btn { width: 40px; height: 40px; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
 .theme-btn:hover { background: var(--surface-2); }
 .start-screen .badge { font-size: 12px; font-weight: 700; color: var(--gold-strong); border: 1px solid var(--gold-strong); border-radius: 999px; padding: 1px 8px; }
+
+.back-link { align-self: flex-start; color: var(--gold-strong); text-decoration: none; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.back-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.back-link--header { align-self: auto; display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 40px; height: 40px; padding: 0 6px; margin-right: 4px; font-size: 20px; line-height: 1; }
+.back-link--header .back-text { font-size: 16px; white-space: pre; }
+.back-link--header + h1 { flex: 1; min-width: 0; }
+@media (max-width: 399px) { .back-text { display: none; } }

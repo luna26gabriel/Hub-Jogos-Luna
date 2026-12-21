@@ -68,6 +68,7 @@ O tempo também entra por parâmetro (`now: number`, em ms) em toda função pur
 ## Cabeçalho, nível e controles
 
 - `<header>` com `<h1>` (título exibido), borda inferior `3px solid var(--gold)`, e os botões "?" (`aria-label="Como jogar"`) e "📊" (`aria-label="Estatísticas"`).
+- Link de volta ao HUB, antes do `<h1>`: `<a class="back-link back-link--header" href="../index.html" aria-label="Voltar aos jogos"><span aria-hidden="true">←</span><span class="back-text"> Jogos</span></a>`. Sair por ele **sempre** pergunta "Quer mesmo sair do jogo?" (`confirmLeave` em `shared/theme.js`, ligado a todo `.back-link--header`; os jogos não têm código próprio para isso). Abaixo de 400px o texto "Jogos" some e fica só a seta.
 - Seletor de nível: `<div class="levels" role="radiogroup" aria-label="Nível">` com três `<button role="radio" aria-checked>`: Fácil, Médio, Difícil. O último nível escolhido fica salvo em `cnn-<pasta>:level`. Trocar de nível ou clicar em "Novo jogo" com uma partida em andamento (pelo menos uma jogada feita e status `playing`) pede `confirm('Começar uma nova partida? O progresso atual será perdido.')`.
 - O teclado físico é ignorado quando há um `<dialog>` aberto, quando Ctrl/Meta/Alt estão pressionados ou quando o foco está em `input`, `textarea`, `select` ou `[contenteditable]`.
 - Toast (`#toast`, `aria-live="polite"`) com o mesmo visual do Termo, por 1,5s.
@@ -80,7 +81,7 @@ O tempo também entra por parâmetro (`now: number`, em ms) em toda função pur
 
 ## Tela inicial
 
-Todo jogo abre numa tela inicial, um `<dialog id="start-screen" class="start-screen">` (assim Esc não a fecha e o jogo ignora o teclado e pausa o tempo enquanto ela está aberta) com o `<h1>` do jogo, o subtítulo "Escolha como jogar", `<button id="btn-local" class="btn-start">Jogar local</button>` e `<button id="btn-online" class="btn-start" disabled>Jogar online <span class="badge">Em breve</span></button>`. No fim do script de UI, o jogo chama `CNNStart.init(bootGame)`: "Jogar local" fecha a tela e chama `bootGame` uma vez.
+Todo jogo abre numa tela inicial, um `<dialog id="start-screen" class="start-screen">` (assim Esc não a fecha e o jogo ignora o teclado e pausa o tempo enquanto ela está aberta) com o `<h1>` do jogo, o subtítulo "Escolha como jogar", `<button id="btn-local" class="btn-start">Jogar local</button>` e `<button id="btn-online" class="btn-start" disabled>Jogar online <span class="badge">Em breve</span></button>`. Na primeira linha de `.start-body` fica `<a class="back-link" href="../index.html" aria-label="Voltar aos jogos">← Jogos</a>`, que volta ao HUB sem perguntar (o jogo ainda não começou). No fim do script de UI, o jogo chama `CNNStart.init(bootGame)`: "Jogar local" fecha a tela e chama `bootGame` uma vez.
 
 ## Modo claro/escuro
 
