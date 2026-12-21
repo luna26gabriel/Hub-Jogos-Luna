@@ -108,7 +108,7 @@ dialog.start-screen[open] { display: flex; flex-direction: column; align-items: 
 .back-link--header { align-self: auto; display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 40px; height: 40px; padding: 0 6px; margin-right: 4px; font-size: 20px; line-height: 1; }
 .back-link--header .back-text { font-size: 16px; white-space: pre; }
 .back-link--header + h1 { flex: 1; min-width: 0; }
-@media (max-width: 399px) { .back-text { display: none; } }
+@media (max-width: 399px) { .back-text { display: none; } .back-link--header { min-width: 32px; padding: 0 2px; margin-right: 0; } .back-link--header + h1 { font-size: 18px; } .back-link--header ~ .header-btns { gap: 2px; } .back-link--header ~ .header-btns button { width: 34px; } }
 /*THEME:END*/
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -240,7 +240,7 @@ if (typeof document !== 'undefined') {
         let started = false;
         dlg.addEventListener('cancel', e => e.preventDefault());
         // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
-        dlg.addEventListener('close', () => { if (!started) dlg.showModal(); });
+        dlg.addEventListener('close', () => { if (!started) { dlg.showModal(); if (local) local.focus(); } });
         if (local) local.addEventListener('click', () => {
           if (started) return;
           started = true;

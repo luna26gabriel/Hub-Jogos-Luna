@@ -71,7 +71,7 @@ if (typeof document !== 'undefined') {
         let started = false;
         dlg.addEventListener('cancel', e => e.preventDefault());
         // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
-        dlg.addEventListener('close', () => { if (!started) dlg.showModal(); });
+        dlg.addEventListener('close', () => { if (!started) { dlg.showModal(); if (local) local.focus(); } });
         if (local) local.addEventListener('click', () => {
           if (started) return;
           started = true;
