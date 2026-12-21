@@ -55,6 +55,14 @@ if (typeof document !== 'undefined') {
       color(name) { return getComputedStyle(root).getPropertyValue(name).trim(); },
     };
 
+    function resync() {
+      choice = storage ? readSavedTheme(storage) : null;
+      apply(resolveTheme(choice, !!(mq && mq.matches)));
+      paint();
+    }
+    window.addEventListener('pageshow', e => { if (e.persisted) resync(); });
+    window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) resync(); });
+
     if (mq) {
       const onSystem = e => { if (choice !== 'dark' && choice !== 'light') apply(resolveTheme(null, e.matches)); };
       if (mq.addEventListener) mq.addEventListener('change', onSystem);
@@ -87,7 +95,10 @@ if (typeof document !== 'undefined') {
     function bind() {
       for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.CNNTheme.toggle());
       for (const link of document.querySelectorAll('.back-link--header')) {
-        link.addEventListener('click', e => { if (!confirmLeave(window.confirm.bind(window))) e.preventDefault(); });
+        link.addEventListener('click', e => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+          if (!confirmLeave(window.confirm.bind(window))) e.preventDefault();
+        });
       }
       paint();
     }
