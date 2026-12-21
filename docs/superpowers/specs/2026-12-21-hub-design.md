@@ -43,6 +43,7 @@ Uma página de entrada única para acessar todos os jogos de forma prática, sem
 - "Jogando agora": ponto cinza + "0 jogando" em cinza. Quando o online existir, o ponto fica verde e o número vira real.
 - Ordem: a do README — Palavra do Dia, Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos.
 - Voltar: cada jogo ganha um link "← Jogos" para `../index.html` na tela inicial e no cabeçalho.
+- Sair pelo "← Jogos" do cabeçalho de um jogo **sempre** pede "Quer mesmo sair do jogo?" (pedido do usuário); Cancelar mantém o jogador no jogo. O da tela inicial volta direto, porque o jogo ainda não começou (interpretação a confirmar).
 - O HUB entra no `tools/apply-theme.mjs` para receber o tema comum (fonte, cores, ☀/☾).
 - Sem publicidade.
 
