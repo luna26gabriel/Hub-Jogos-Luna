@@ -4,6 +4,7 @@ Coleção de mini-jogos que rodam no navegador.
 
 ## Estrutura
 
+- O `index.html` da raiz é o HUB (Jogos): lista todos os jogos; abra-o para acessar todos.
 - Uma pasta por jogo. Nenhum arquivo é compartilhado entre pastas.
 - O entregável de cada jogo é `<pasta>/index.html`, um único arquivo que funciona sozinho, inclusive via `file://`.
 
@@ -11,6 +12,7 @@ Coleção de mini-jogos que rodam no navegador.
 
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
+| `index.html` | HUB (Jogos) | 0.1.0 | testes do HUB | ⚪ | 🟡 | ⚪ |
 | `termo/` | Palavra do Dia | 0.1.0 | 🟢 29 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
 | `forca/` | Forca | 0.1.0 | 🟢 16 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
 | `memoria/` | Jogo da Memória | 0.1.0 | 🟢 11 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
@@ -63,7 +65,7 @@ O jogo deve ser embutido como **iframe em tamanho total**, com largura de 100% e
 <iframe src=".../termo/index.html" style="width:100%;height:100vh;border:0" title="Palavra do Dia"></iframe>
 ```
 
-O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos). Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
+O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
 
 ## Tema (fonte e cor)
 
