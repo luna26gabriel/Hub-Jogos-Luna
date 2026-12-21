@@ -60,13 +60,14 @@ O tempo também entra por parâmetro (`now: number`, em ms) em toda função pur
 
 - `.page` em grid. Desktop = `@media (min-width: 992px)`: colunas `300px minmax(0, 1fr) 300px`, `gap: 16px`, `padding: 16px`. As laterais `#ad-left` e `#ad-right` (`<aside class="ad ad-side" data-ad-sizes="300x600,300x250">`) medem 300x600 e ficam com `position: sticky; top: 16px`. `#ad-bottom` fica escondido.
 - Abaixo de 992px: laterais escondidas; `#ad-bottom` (`data-ad-sizes="320x100,300x100"`) fixo no rodapé, centralizado, com 320x100 (300x100 abaixo de 340px de largura), e `body { padding-bottom: 116px }`.
-- Blocos de anúncio cinza `#e5e5e5`, texto `#6b6b6b`: "Publicidade" e o tamanho. Os ids `ad-left`, `ad-right` e `ad-bottom` são fixos, para a futura integração com o GPT.
+- Blocos de anúncio (`--surface-2`, texto `--muted`): "Publicidade" e o tamanho. Os ids `ad-left`, `ad-right` e `ad-bottom` são fixos, para a futura integração com o GPT.
 - No mobile, a área do jogo (cabeçalho, controles e tabuleiro) cabe acima do anúncio fixo **sem rolagem** em 375×667 e em 320×568, usando `min()` com `vw` e `dvh` (com fallback em `vh`), como o `#board` do Termo. Nunca pode haver rolagem horizontal.
-- Cores: destaque/cabeçalho `#dc3636`, acerto `#2e8b57`, aviso `#d4a017`, neutro `#6b6b6b`, texto `#1a1a1a`, fundo `#fff`. Fonte `"Portal"` (arquivos em `fonts/`, embutidos em base64 em cada `index.html` por `node tools/apply-theme.mjs`), com fallback `system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`.
+- Cores: a paleta (claro e escuro) vive em `shared/theme.css`; o CSS do jogo só usa `var(--…)`, sem cor fixa. Fonte `"Portal"` (arquivos em `fonts/`), com fallback `system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`. Fonte, `shared/theme.css` e `shared/theme.js` são embutidos em cada `index.html` por `node tools/apply-theme.mjs`.
+- Publicidade desligada por enquanto (`ADS_ENABLED = false` em `shared/theme.js`): os blocos `.ad` ficam escondidos e `--ad-space` vale `0px`. O markup e o código dos anúncios continuam nos jogos para religar depois.
 
 ## Cabeçalho, nível e controles
 
-- `<header>` com `<h1>` (título exibido), borda inferior `3px solid #dc3636`, e os botões "?" (`aria-label="Como jogar"`) e "📊" (`aria-label="Estatísticas"`).
+- `<header>` com `<h1>` (título exibido), borda inferior `3px solid var(--gold)`, e os botões "?" (`aria-label="Como jogar"`) e "📊" (`aria-label="Estatísticas"`).
 - Seletor de nível: `<div class="levels" role="radiogroup" aria-label="Nível">` com três `<button role="radio" aria-checked>`: Fácil, Médio, Difícil. O último nível escolhido fica salvo em `cnn-<pasta>:level`. Trocar de nível ou clicar em "Novo jogo" com uma partida em andamento (pelo menos uma jogada feita e status `playing`) pede `confirm('Começar uma nova partida? O progresso atual será perdido.')`.
 - O teclado físico é ignorado quando há um `<dialog>` aberto, quando Ctrl/Meta/Alt estão pressionados ou quando o foco está em `input`, `textarea`, `select` ou `[contenteditable]`.
 - Toast (`#toast`, `aria-live="polite"`) com o mesmo visual do Termo, por 1,5s.
@@ -74,8 +75,16 @@ O tempo também entra por parâmetro (`now: number`, em ms) em toda função pur
 ## Modais
 
 - Um `<dialog id="result-modal">` e um `<dialog id="help-modal">`, com o mesmo CSS do Termo. Fecham com Esc, com o botão ✕ (`data-close`) e com clique fora. A ajuda abre sozinha na primeira visita, quando a chave principal de estatísticas do jogo ainda não existe no storage.
-- O modal de resultado tem uma estrutura só; o que muda é o título: vitória **"Parabéns!"**, derrota **"Não foi dessa vez"**, e **"Estatísticas"** quando aberto pelo 📊 durante a partida. Embaixo, as estatísticas do jogo e um botão principal "Jogar de novo" (vermelho `#dc3636`, como o `.btn-ad` do Termo).
+- O modal de resultado tem uma estrutura só; o que muda é o título: vitória **"Parabéns!"**, derrota **"Não foi dessa vez"**, e **"Estatísticas"** quando aberto pelo 📊 durante a partida. Embaixo, as estatísticas do jogo e um botão principal "Jogar de novo" (`.btn-main`, dourado).
 - Anúncio recompensado, nos jogos que o têm: `requestRewardedAd(): Promise<boolean>` no bloco de UI, que hoje faz `return Promise.resolve(true);` com o comentário `// TODO: integrar anúncio recompensado (GPT rewarded) aqui`. O botão fica desabilitado enquanto a promessa não resolve, e a quantidade é configurável em `<JOGO>_CONFIG.ads.maxPerGame`.
+
+## Tela inicial
+
+Todo jogo abre numa tela inicial, um `<dialog id="start-screen" class="start-screen">` (assim Esc não a fecha e o jogo ignora o teclado e pausa o tempo enquanto ela está aberta) com o `<h1>` do jogo, o subtítulo "Escolha como jogar", `<button id="btn-local" class="btn-start">Jogar local</button>` e `<button id="btn-online" class="btn-start" disabled>Jogar online <span class="badge">Em breve</span></button>`. No fim do script de UI, o jogo chama `CNNStart.init(bootGame)`: "Jogar local" fecha a tela e chama `bootGame` uma vez.
+
+## Modo claro/escuro
+
+O cabeçalho tem um `<button type="button" data-theme-toggle>`; `shared/theme.js` liga o clique, troca `data-theme` em `<html>`, salva em `cnn-jogos:theme` e mantém o ícone e o `aria-label`. Canvas e SVG pintados por script devem ler as cores com `CNNTheme.color('--surface')` e redesenhar no evento `cnn-themechange` de `window`.
 
 ## Storage
 

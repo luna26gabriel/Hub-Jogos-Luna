@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { applyTheme } from '../../tools/apply-theme.mjs';
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const cssText = readFileSync(path.join(dir, '..', 'theme.css'), 'utf8');
+const jsText = readFileSync(path.join(dir, '..', 'theme.js'), 'utf8');
+const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme } =
+  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme };')();
+
+test('resolveTheme: escolha salva vence o sistema', () => {
+  assert.equal(resolveTheme('dark', false), 'dark');
+  assert.equal(resolveTheme('light', true), 'light');
+});
+test('resolveTheme: sem escolha válida segue o sistema', () => {
+  assert.equal(resolveTheme(null, true), 'dark');
+  assert.equal(resolveTheme(null, false), 'light');
+  assert.equal(resolveTheme('azul', true), 'dark');
+});
+test('nextTheme alterna', () => { assert.equal(nextTheme('dark'), 'light'); assert.equal(nextTheme('light'), 'dark'); });
+test('constantes', () => { assert.equal(THEME_KEY, 'cnn-jogos:theme'); assert.equal(ADS_ENABLED, false); });
+test('storage que lança não quebra', () => {
+  const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.equal(readSavedTheme(bad), null);
+  assert.doesNotThrow(() => saveTheme(bad, 'dark'));
+});
+test('saveTheme + readSavedTheme', () => {
+  const m = new Map(); const s = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  saveTheme(s, 'light'); assert.equal(readSavedTheme(s), 'light');
+});
+
+function block(selectorRe) {
+  const m = cssText.match(selectorRe);
+  assert.ok(m, 'bloco não encontrado: ' + selectorRe);
+  const vars = {};
+  for (const [, name, value] of m[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[name] = value.trim();
+  return vars;
+}
+const light = block(/^:root\s*\{([^}]*)\}/m);
+const dark = block(/^:root\[data-theme="dark"\]\s*\{([^}]*)\}/m);
+
+test('claro e escuro definem as mesmas variáveis', () => {
+  assert.deepEqual(Object.keys(dark).sort(), Object.keys(light).sort());
+});
+test('paleta com os valores do plano', () => {
+  assert.equal(light['--bg'], '#ffffff'); assert.equal(dark['--bg'], '#0a0a0a');
+  assert.equal(light['--gold'], '#b8922e'); assert.equal(dark['--gold'], '#d4af37');
+  assert.equal(light['--ad-space'], '116px');
+  assert.match(cssText, /:root\[data-ads="off"\]\s*\{\s*--ad-space:\s*0px;\s*\}/);
+});
+
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+
+test('contraste ≥ 4.5 nos dois modos', () => {
+  for (const [name, t] of [['claro', light], ['escuro', dark]])
+    for (const [fg, bg] of [['--text', '--bg'], ['--text', '--surface'], ['--on-gold', '--gold'], ['--gold-strong', '--bg'], ['--muted', '--bg']])
+      assert.ok(ratio(t[fg], t[bg]) >= 4.5, `${name}: ${fg} sobre ${bg} = ${ratio(t[fg], t[bg]).toFixed(2)}`);
+});
+
+const parts = { fontsBlock: '/*FONTS:START*/\nx\n/*FONTS:END*/\n', themeCss: 'body{color:red}', themeJs: 'window.a = 1;' };
+test('applyTheme insere os blocos e é idempotente', () => {
+  const html = '<!DOCTYPE html><html><head><style>\n/*FONTS:START*/\nx\n/*FONTS:END*/\nbody{}</style></head><body></body></html>';
+  const once = applyTheme(html, parts);
+  assert.match(once, /\/\*FONTS:END\*\/\n\/\*THEME:START\*\//);
+  assert.match(once, /<script id="shared-theme">\/\*THEME-JS:START\*\/[\s\S]*<\/script>\n?<\/head>/);
+  assert.equal(applyTheme(once, parts), once);
+});
+test('applyTheme substitui blocos antigos e cria o bloco de fontes', () => {
+  const html = '<html><head><style>\nbody{}</style></head></html>';
+  const once = applyTheme(html, parts);
+  const twice = applyTheme(once, { ...parts, themeCss: 'body{color:blue}', themeJs: 'window.b = 2;' });
+  assert.match(twice, /color:blue/); assert.doesNotMatch(twice, /color:red/);
+  assert.match(twice, /window\.b = 2;/); assert.doesNotMatch(twice, /window\.a = 1;/);
+  assert.equal(twice.match(/THEME:START/g).length, 1);
+  assert.equal(twice.match(/shared-theme/g).length, 1);
+});
+test('applyTheme não mexe em $ do conteúdo', () => {
+  const out = applyTheme('<html><head><style>\n</style></head></html>', { ...parts, themeJs: "x = '$&$1';" });
+  assert.ok(out.includes("x = '$&$1';"));
+});

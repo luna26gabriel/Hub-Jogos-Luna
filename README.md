@@ -11,13 +11,13 @@ Coleção de mini-jogos que rodam no navegador.
 
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
-| `termo/` | Palavra do Dia | 0.1.0 | 🟢 29 passando | 🟡 espaços reservados | 🟡 em desenvolvimento | 🟢 listas geradas |
-| `forca/` | Forca | 0.1.0 | 🟢 16 passando | 🟡 espaços reservados | 🟡 pronto para revisão | 🔴 palavras a revisar |
-| `memoria/` | Jogo da Memória | 0.1.0 | 🟢 11 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
-| `cobrinha/` | Jogo da Cobrinha | 0.1.0 | 🟢 13 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
-| `caca-palavras/` | Caça-palavras | 0.1.0 | 🟢 12 passando | 🟡 espaços reservados | 🟡 pronto para revisão | 🔴 temas a revisar |
-| `sudoku/` | Sudoku | 0.1.0 | 🟢 18 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
-| `conecte-os-pontos/` | Conecte os Pontos | 0.1.0 | 🟢 17 passando | 🟡 espaços reservados | 🟡 pronto para revisão | ⚪ não se aplica |
+| `termo/` | Palavra do Dia | 0.1.0 | 🟢 29 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
+| `forca/` | Forca | 0.1.0 | 🟢 16 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
+| `memoria/` | Jogo da Memória | 0.1.0 | 🟢 11 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `cobrinha/` | Jogo da Cobrinha | 0.1.0 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `caca-palavras/` | Caça-palavras | 0.1.0 | 🟢 12 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
+| `sudoku/` | Sudoku | 0.1.0 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `conecte-os-pontos/` | Conecte os Pontos | 0.1.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 
@@ -67,8 +67,16 @@ O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport 
 
 ## Tema (fonte e cor)
 
-A fonte do portal está em `fonts/` (woff2, família "Portal", pesos 400/500/700 embutidos; o 300 não é usado) e o vermelho de destaque é `#dc3636`. Como cada jogo precisa continuar sendo um arquivo único, a fonte é embutida em base64 dentro de cada `index.html`. Para trocar a fonte ou a cor, edite as constantes no topo de `tools/apply-theme.mjs` e rode:
+Todos os jogos usam o mesmo visual: preto no modo escuro, branco no claro, com detalhes dourados. O modo segue o sistema na primeira visita e o botão ☀/☾ do cabeçalho troca e salva a escolha. As cores são variáveis CSS (`--bg`, `--gold`, `--text` etc.) definidas em `shared/theme.css`, uma vez para o claro (`:root`) e uma para o escuro (`:root[data-theme="dark"]`); o CSS dos jogos só usa `var(--…)`. A fonte do portal está em `fonts/` (woff2, família "Portal", pesos 400/500/700).
+
+Como cada jogo precisa continuar sendo um arquivo único, a fonte, `shared/theme.css` e `shared/theme.js` são embutidos em cada `index.html`. Depois de editar qualquer um deles (ou as constantes de `tools/apply-theme.mjs`), rode:
 
 ```
 node tools/apply-theme.mjs
 ```
+
+Os testes de `shared/tests/` falham se algum jogo estiver com o tema desatualizado.
+
+## Publicidade desligada
+
+Por enquanto nenhum jogo mostra anúncio: somem as laterais, a faixa do rodapé e o botão de anúncio recompensado. O código continua nos jogos. Para religar: `ADS_ENABLED = true` em `shared/theme.js` e `ads.enabled: true` em `TERMO_CONFIG`, `FORCA_CONFIG`, `COBRINHA_CONFIG` e `SUDOKU_CONFIG`, depois `node tools/apply-theme.mjs`.
