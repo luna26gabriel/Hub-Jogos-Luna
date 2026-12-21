@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadLogic } from './load-logic.mjs';
 
 const L = loadLogic();
-const cfg = L.SUDOKU_CONFIG;
+const cfg = { ...L.SUDOKU_CONFIG, ads: { ...L.SUDOKU_CONFIG.ads, enabled: true } };
 const P = '53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79';
 const S = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
 const g = (mode = 'normal') => L.newGameState('facil', mode, { puzzle: L.parseBoard(P), solution: L.parseBoard(S) });
@@ -39,6 +39,20 @@ test('desafio: erro repetido não conta, 3º erro perde, anúncio volta a 2', ()
   assert.equal(back.errors, 2); assert.equal(back.status, 'playing');
   assert.equal(L.undo(L.setValue(back, 5, 2, cfg).state).errors, L.setValue(back, 5, 2, cfg).state.errors);
   assert.ok(!L.canWatchAd({ ...r.state, mode: 'normal' }, cfg));
+});
+test('publicidade desligada: derrota do desafio sem anúncio recompensado', () => {
+  let s = g('challenge');
+  s = L.setValue(s, 2, 1, cfg).state; s = L.setValue(s, 2, 2, cfg).state;
+  const lost = L.setValue(s, 3, 1, cfg).state;
+  assert.equal(lost.status, 'lost');
+  assert.equal(L.SUDOKU_CONFIG.ads.enabled, false);
+  assert.equal(L.canWatchAd(lost, L.SUDOKU_CONFIG), false);
+});
+test('com publicidade ligada a recompensa continua funcionando', () => {
+  let s = g('challenge');
+  s = L.setValue(s, 2, 1, cfg).state; s = L.setValue(s, 2, 2, cfg).state;
+  const lost = L.setValue(s, 3, 1, cfg).state;
+  assert.equal(L.canWatchAd(lost, cfg), true);
 });
 test('modo normal não conta erros', () => assert.equal(L.setValue(g(), 2, 1, cfg).state.errors, 0));
 test('dica: revela, penaliza tempo, não se desfaz e pode vencer', () => {
