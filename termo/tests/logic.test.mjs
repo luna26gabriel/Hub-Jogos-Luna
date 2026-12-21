@@ -4,7 +4,7 @@ import { loadLogic } from './load-logic.mjs';
 
 test('termo-logic carrega e expõe TERMO_CONFIG', () => {
   const L = loadLogic();
-  assert.deepEqual(L.TERMO_CONFIG, { wordLength: 5, maxAttempts: 6, epoch: '2026-01-01', ads: { maxPerGame: 1, rowsPerAd: 1 } });
+  assert.deepEqual(L.TERMO_CONFIG, { wordLength: 5, maxAttempts: 6, epoch: '2026-01-01', ads: { enabled: false, maxPerGame: 1, rowsPerAd: 1 } });
 });
 
 test('valores do termo-logic são do realm do teste', () => {
@@ -42,7 +42,16 @@ test('answerForDay cicla', () => {
 
 describe('estado da partida', () => {
   const dict = L.buildDictionary(['saúde', 'termo', 'mundo', 'livro', 'nunca', 'tempo', 'coisa', 'mesmo']);
-  const cfg = L.TERMO_CONFIG;
+  const cfg = { ...L.TERMO_CONFIG, ads: { ...L.TERMO_CONFIG.ads, enabled: true } };
+  const lostState = { ...L.newGameState(0), status: 'lost', guesses: Array(6).fill('termo') };
+  test('publicidade desligada: sem anúncio recompensado', () => {
+    assert.equal(L.TERMO_CONFIG.ads.enabled, false);
+    assert.equal(L.canWatchAd(lostState, L.TERMO_CONFIG), false);
+  });
+  test('com publicidade ligada a recompensa continua funcionando', () => {
+    const on = { ...L.TERMO_CONFIG, ads: { ...L.TERMO_CONFIG.ads, enabled: true } };
+    assert.equal(L.canWatchAd(lostState, on), true);
+  });
   test('erros de palpite', () => {
     const s = L.newGameState(0);
     assert.equal(L.submitGuess(s, 'abc', dict, 'saúde', cfg).error, 'short');
@@ -64,7 +73,7 @@ describe('estado da partida', () => {
     assert.equal(s.status, 'lost'); assert.ok(!L.canWatchAd(s, cfg));
   });
   test('configurável: 2 anúncios × 2 linhas', () => {
-    const c = { ...cfg, ads: { maxPerGame: 2, rowsPerAd: 2 } };
+    const c = { ...cfg, ads: { enabled: true, maxPerGame: 2, rowsPerAd: 2 } };
     const s = { ...L.newGameState(0), status: 'lost', adRetriesUsed: 1, guesses: Array(8).fill('termo') };
     assert.ok(L.canWatchAd(s, c)); assert.equal(L.maxRows(L.applyAdReward(s, c), c), 10);
   });
