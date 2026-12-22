@@ -47,6 +47,8 @@ Para um jogo só: `node --test "<pasta>/tests/*.test.mjs"` (com as aspas). Regra
 
 As palavras da `forca/`, os temas do `caca-palavras/` e a lista de bloqueio (palavras ofensivas filtradas das letras aleatórias) foram escritos junto com o código e precisam de revisão humana antes de publicar.
 
+As respostas de 6 letras do `termo/` (`termo/tools/answers-6.txt`) são as palavras mais frequentes, filtradas por um assistente de IA; também precisam de revisão humana antes de publicar.
+
 ## Listas de palavras
 
 As listas do `termo/` são regeradas com:
@@ -55,11 +57,11 @@ As listas do `termo/` são regeradas com:
 node termo/tools/build-words.mjs
 ```
 
-### Lista de respostas (`termo/tools/answers.txt`)
+### Listas de respostas (`termo/tools/answers.txt` e `termo/tools/answers-6.txt`)
 
-Depois do lançamento, **nunca apague nem reordene linhas** de `answers.txt`: a palavra de cada dia é a linha `(dias desde 2026-01-01) mod total`, então qualquer remoção ou troca de ordem muda a palavra de todos os dias seguintes. Para retirar uma palavra, substitua-a **na mesma linha** por outra palavra válida (presente na lista de válidas) e rode `node termo/tools/build-words.mjs`.
+Depois do lançamento, **nunca apague nem reordene linhas** de `answers.txt` nem de `answers-6.txt`: a palavra de cada dia é a linha `(dias desde 2026-01-01) mod total`, então qualquer remoção ou troca de ordem muda a palavra de todos os dias seguintes. Para retirar uma palavra, substitua-a **na mesma linha** por outra palavra válida (presente na lista de válidas do mesmo tamanho) e rode `node termo/tools/build-words.mjs`.
 
-`--regen-answers` embaralha tudo e por isso recusa rodar quando `answers.txt` já existe; só use `--regen-answers --force` antes do lançamento.
+`--regen-answers` embaralha tudo e por isso recusa rodar quando algum desses arquivos já existe; só use `--regen-answers --force` antes do lançamento.
 
 ## Como embutir no site
 

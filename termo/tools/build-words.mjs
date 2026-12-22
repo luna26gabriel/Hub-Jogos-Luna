@@ -8,12 +8,13 @@ export function normalizeWord(w) {
   return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-export function isFiveLetter(w) {
-  return w === w.toLowerCase() && /^[a-z]{5}$/.test(normalizeWord(w));
+export function isLength(w, n) {
+  const plain = normalizeWord(w);
+  return w === w.toLowerCase() && plain.length === n && /^[a-z]+$/.test(plain);
 }
 
-export function buildValid(lexico, conj, icf) {
-  const set = new Set([...lexico, ...conj].filter(isFiveLetter));
+export function buildValid(lexico, conj, icf, n = 5) {
+  const set = new Set([...lexico, ...conj].filter((w) => isLength(w, n)));
   const rank = (w) => (icf.has(w) ? icf.get(w) : Infinity);
   return [...set].sort((a, b) => {
     const ra = rank(a), rb = rank(b);
@@ -31,8 +32,8 @@ export function buildDictionary(valid) {
   return dict;
 }
 
-export function selectAnswers(lexico, icf, count) {
-  const set = new Set(lexico.filter((w) => isFiveLetter(w) && !w.endsWith('s') && icf.has(w)));
+export function selectAnswers(lexico, icf, count, n = 5) {
+  const set = new Set(lexico.filter((w) => isLength(w, n) && !w.endsWith('s') && icf.has(w)));
   return [...set].sort((a, b) => icf.get(a) - icf.get(b)).slice(0, count);
 }
 
@@ -57,13 +58,13 @@ export function seededShuffle(arr, seed) {
   return out;
 }
 
-export function injectWords(html, answers, valid) {
+export function injectWords(html, lists) {
   const start = '/*WORDS:START*/';
   const end = '/*WORDS:END*/';
   const i = html.indexOf(start);
   const j = html.indexOf(end);
   if (i === -1 || j === -1 || j < i) throw new Error('Marcadores /*WORDS:START*/ e /*WORDS:END*/ não encontrados');
-  const body = `const ANSWERS = ${JSON.stringify(answers)};const VALID = ${JSON.stringify(valid)};`;
+  const body = Object.entries(lists).map(([name, words]) => `const ${name} = ${JSON.stringify(words)};`).join('');
   return html.slice(0, i + start.length) + body + html.slice(j);
 }
 
@@ -75,6 +76,33 @@ const DOWNLOAD_HELP = `Fontes ausentes. Baixe com:
 
 function readLines(file) {
   return fs.readFileSync(file, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean);
+}
+
+const LISTS = [
+  { length: 5, suffix: '', file: 'answers.txt' },
+  { length: 6, suffix: '6', file: 'answers-6.txt' },
+];
+
+// Encerra o script se as respostas de um arquivo não puderem ir para o jogo.
+function checkAnswers(file, answers, valid) {
+  const dupes = answers.filter((w, i) => answers.indexOf(w) !== i);
+  if (dupes.length) {
+    console.error(`Respostas duplicadas em ${file}: ` + [...new Set(dupes)].join(', '));
+    process.exit(1);
+  }
+  const validSet = new Set(valid);
+  const missing = answers.filter((w) => !validSet.has(w));
+  if (missing.length) {
+    console.error(`Respostas de ${file} fora da lista válida: ` + missing.join(', '));
+    process.exit(1);
+  }
+
+  const firstForm = buildDictionary(valid);
+  const differing = answers.filter((w) => firstForm.get(normalizeWord(w)) !== w);
+  if (differing.length) {
+    console.warn(`Aviso (${file}): respostas cuja forma difere da primeira forma em VALID (a interface usa a grafia da resposta): ` +
+      differing.map((w) => `${w} (VALID: ${firstForm.get(normalizeWord(w))})`).join(', '));
+  }
 }
 
 function main() {
@@ -92,41 +120,32 @@ function main() {
     const n = parseFloat(score);
     if (word && !Number.isNaN(n)) icf.set(word, n);
   }
-  const valid = buildValid(lexico, conj, icf);
-
-  const answersFile = path.join(toolsDir, 'answers.txt');
   const regen = process.argv.includes('--regen-answers');
-  if (regen && fs.existsSync(answersFile) && !process.argv.includes('--force')) {
-    console.error('answers.txt já existe. Regerar embaralha a palavra de todos os dias seguintes; use --regen-answers --force só antes do lançamento.');
-    process.exit(1);
-  }
-  if (!fs.existsSync(answersFile) || regen) {
-    const gen = seededShuffle(selectAnswers(lexico, icf, 1000), 20261205);
-    fs.writeFileSync(answersFile, gen.join('\n') + '\n');
-  }
-  const answers = readLines(answersFile).filter((l) => !l.startsWith('#'));
-  const dupes = answers.filter((w, i) => answers.indexOf(w) !== i);
-  if (dupes.length) {
-    console.error('Respostas duplicadas em answers.txt: ' + [...new Set(dupes)].join(', '));
-    process.exit(1);
-  }
-  const validSet = new Set(valid);
-  const missing = answers.filter((w) => !validSet.has(w));
-  if (missing.length) {
-    console.error('Respostas fora da lista válida: ' + missing.join(', '));
+  const existing = LISTS.map((l) => l.file).filter((f) => fs.existsSync(path.join(toolsDir, f)));
+  if (regen && existing.length && !process.argv.includes('--force')) {
+    console.error(`${existing.join(' e ')} já existe(m). Regerar embaralha a palavra de todos os dias seguintes; use --regen-answers --force só antes do lançamento.`);
     process.exit(1);
   }
 
-  const firstForm = buildDictionary(valid);
-  const differing = answers.filter((w) => firstForm.get(normalizeWord(w)) !== w);
-  if (differing.length) {
-    console.warn('Aviso: respostas cuja forma difere da primeira forma em VALID (a interface usa a grafia da resposta): ' +
-      differing.map((w) => `${w} (VALID: ${firstForm.get(normalizeWord(w))})`).join(', '));
+  const lists = {};
+  const counts = [];
+  for (const { length, suffix, file } of LISTS) {
+    const valid = buildValid(lexico, conj, icf, length);
+    const answersFile = path.join(toolsDir, file);
+    if (!fs.existsSync(answersFile) || regen) {
+      const gen = seededShuffle(selectAnswers(lexico, icf, 1000, length), 20261205);
+      fs.writeFileSync(answersFile, gen.join('\n') + '\n');
+    }
+    const answers = readLines(answersFile).filter((l) => !l.startsWith('#'));
+    checkAnswers(file, answers, valid);
+    lists[`ANSWERS${suffix}`] = answers;
+    lists[`VALID${suffix}`] = valid;
+    counts.push(`${length} letras: ${answers.length} respostas, ${valid.length} válidas`);
   }
 
   const htmlFile = path.join(toolsDir, '..', 'index.html');
-  fs.writeFileSync(htmlFile, injectWords(fs.readFileSync(htmlFile, 'utf8'), answers, valid));
-  console.log(`respostas: ${answers.length}, válidas: ${valid.length}`);
+  fs.writeFileSync(htmlFile, injectWords(fs.readFileSync(htmlFile, 'utf8'), lists));
+  console.log(counts.join('\n'));
 }
 
 if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || '')) main();
