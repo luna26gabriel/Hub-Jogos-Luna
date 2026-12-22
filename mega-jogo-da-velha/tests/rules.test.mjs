@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadLogic } from './load-logic.mjs';
 
 const {
@@ -266,4 +267,8 @@ test('historyEntry, 2 jogadores', () => {
 test('recordRows', () => {
   const stats = { ...emptyStats(), facil: { w: 3, d: 1, l: 2 } };
   assert.deepEqual(recordRows(stats), [['Fácil', '3 V · 1 E · 2 D'], ['Médio', '—'], ['Difícil', '—']]);
+});
+
+test('a página pergunta pelo modal do site, sem window.confirm', () => {
+  assert.doesNotMatch(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /window\.confirm/);
 });

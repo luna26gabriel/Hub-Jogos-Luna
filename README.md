@@ -21,6 +21,7 @@ Coleção de mini-jogos que rodam no navegador.
 | `sudoku/` | Sudoku | 0.2.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `conecte-os-pontos/` | Conecte os Pontos | 0.2.0 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `jogo-da-velha/` | Jogo da Velha | 0.1.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.0 | 🟢 35 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 
@@ -68,7 +69,7 @@ O jogo deve ser embutido como **iframe em tamanho total**, com largura de 100% e
 <iframe src=".../termo/index.html" style="width:100%;height:100vh;border:0" title="Palavra do Dia"></iframe>
 ```
 
-O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos, Jogo da Velha). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
+O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos, Jogo da Velha, Mega Jogo da Velha). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
 
 ## Tema (fonte e cor)
 
