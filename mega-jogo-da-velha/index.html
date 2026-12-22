@@ -163,7 +163,128 @@ function recordRows(stats) {
     return [LEVEL_NAMES[l], w + d + lost ? w + ' V · ' + d + ' E · ' + lost + ' D' : '—'];
   });
 }
-const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'clearGame', 'historyEntry', 'recordRows'];
+// Computador.
+const POS = [3, 2, 3, 2, 4, 2, 3, 2, 3];
+const WIN_SCORE = 10000;
+// Por linha: 2 meus + 1 vazio = 3; 1 meu + 2 vazios = 1; espelhado para o adversário; 'draw' anula a linha.
+function lineScore(cells, me) {
+  let s = 0;
+  for (const l of LINES) {
+    let a = 0, b = 0, dead = false;
+    for (const i of l) { const v = cells[i]; if (v === 'draw') dead = true; else if (v === me) a++; else if (v) b++; }
+    if (dead || (a && b)) continue;
+    s += a === 2 ? 3 : a; s -= b === 2 ? 3 : b;
+  }
+  return s;
+}
+function evaluate(state, me) {
+  let s = 30 * lineScore(state.boards, me);
+  state.boards.forEach((v, b) => {
+    if (v === null) s += POS[b] * lineScore(state.cells[b], me) / 3;
+    else if (v !== 'draw') s += (v === me ? 1 : -1) * 10 * POS[b];
+  });
+  if (state.target === null) s += state.turn === me ? 8 : -8; // jogar livre é vantagem
+  return s;
+}
+const LINES_THROUGH = Array.from({ length: 9 }, (_, i) => LINES.filter(l => l.includes(i)));
+// Marcar a posição i fecharia uma linha de mark?
+function completes(marks, i, mark) {
+  return LINES_THROUGH[i].some(l => l.every(j => j === i || marks[j] === mark));
+}
+const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+// Médio: olha só a própria jogada.
+function mediumMove(state, moves, rng) {
+  const me = state.turn, foe = other(me);
+  const winsSmall = ([b, c]) => completes(state.cells[b], c, me);
+  const blocks = ([b, c]) => completes(state.cells[b], c, foe);
+  const preferences = [
+    ([b, c]) => winsSmall([b, c]) && completes(state.boards, b, me), // fecha a partida
+    winsSmall,
+    ([b, c]) => blocks([b, c]) && completes(state.boards, b, foe), // impede o adversário de fechar a partida
+    blocks
+  ];
+  for (const wanted of preferences) {
+    const found = moves.filter(wanted);
+    if (found.length) return pick(found, rng);
+  }
+  return pick(moves, rng);
+}
+// Difícil: negamax com poda alfa-beta, numa cópia que é marcada e desmarcada a cada posição.
+const CELL_ORDER = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+const OUT_OF_BUDGET = Symbol('sem posições');
+const TIE = 1e-6; // a avaliação soma terços
+// Primeiro as que vencem um pequeno; depois meio, cantos e lados.
+function orderedMoves(pos) {
+  const winning = [], rest = [];
+  const boards = legalBoards(pos);
+  for (const c of CELL_ORDER) {
+    for (const b of boards) {
+      if (pos.cells[b][c] === null) (completes(pos.cells[b], c, pos.turn) ? winning : rest).push([b, c]);
+    }
+  }
+  return winning.concat(rest);
+}
+// Valor da jogada para quem a faz. A posição volta como estava, salvo quando o limite estoura.
+function moveValue(pos, b, c, depth, ply, alpha, beta, search) {
+  if (++search.nodes > search.budget) throw OUT_OF_BUDGET;
+  const mark = pos.turn, target = pos.target;
+  pos.cells[b][c] = mark;
+  pos.boards[b] = smallResult(pos.cells[b]);
+  let value;
+  if (pos.boards[b] === mark && lineOf(pos.boards, mark)) value = WIN_SCORE - ply;
+  else if (!pos.boards.includes(null)) value = 0;
+  else {
+    pos.turn = other(mark);
+    pos.target = pos.boards[c] === null ? c : null;
+    value = depth === 1 ? -evaluate(pos, pos.turn) : -negamax(pos, depth - 1, ply + 1, -beta, -alpha, search);
+    pos.turn = mark;
+    pos.target = target;
+  }
+  pos.cells[b][c] = null;
+  pos.boards[b] = null; // só se joga em tabuleiro aberto
+  return value;
+}
+function negamax(pos, depth, ply, alpha, beta, search) {
+  let best = -Infinity;
+  for (const [b, c] of orderedMoves(pos)) {
+    best = Math.max(best, moveValue(pos, b, c, depth, ply, alpha, beta, search));
+    alpha = Math.max(alpha, best);
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+// Aprofunda até gastar o limite e responde com o último nível completo; o nível 1 sempre termina.
+function hardMove(state, rng, budget) {
+  const pos = { ...state, cells: state.cells.map(cells => cells.slice()), boards: state.boards.slice() };
+  const moves = orderedMoves(pos);
+  const search = { nodes: 0, budget: Infinity };
+  const empty = pos.cells.flat().filter(v => v === null).length;
+  let chosen = moves;
+  try {
+    for (let depth = 1; depth <= empty && moves.length > 1; depth++) {
+      let best = -Infinity, ties = [];
+      for (const [b, c] of moves) {
+        // A janela começa um pouco abaixo da melhor para os empates saírem com o valor exato.
+        const value = moveValue(pos, b, c, depth, 1, best - TIE, Infinity, search);
+        if (value > best + TIE) { best = value; ties = [[b, c]]; }
+        else if (value >= best - TIE) ties.push([b, c]);
+      }
+      chosen = ties;
+      if (Math.abs(best) > WIN_SCORE - 100) break; // resultado já decidido
+      search.budget = budget;
+    }
+  } catch (e) {
+    if (e !== OUT_OF_BUDGET) throw e;
+  }
+  return pick(chosen, rng);
+}
+// Devolve [tabuleiro, casa]; só chamar com a partida em andamento.
+function chooseMove(state, level, rng, config) {
+  if (level === 'dificil') return hardMove(state, rng, config.hardNodes);
+  const moves = legalMoves(state);
+  return level === 'medio' ? mediumMove(state, moves, rng) : pick(moves, rng);
+}
+const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'clearGame', 'historyEntry', 'recordRows', 'evaluate', 'chooseMove'];
 </script>
 <script id="mega-jogo-da-velha-ui">
 </script>

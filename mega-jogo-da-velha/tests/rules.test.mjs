@@ -110,6 +110,12 @@ test('três pequenos alinhados vencem a partida', () => {
     assert.deepEqual(s.line, line);
   }
 });
+test('linha no grande fechada no último pequeno aberto é vitória, não empate', () => {
+  const texts = [WON_X, WON_X, 'XX.......', WON_O, WON_O, WON_X, WON_X, WON_O, WON_O];
+  const s = play(from(texts), 2, 2);
+  assert.ok(s.boards.every(Boolean));
+  assert.equal(s.status, 'won'); assert.equal(s.winner, 'X'); assert.deepEqual(s.line, [0, 1, 2]);
+});
 test('tabuleiro empatado não conta em linha', () => {
   const s = play(from(nine({ 0: FULL, 1: FULL, 2: 'XOXXOOOX.' })), 2, 8);
   assert.equal(s.boards[2], 'draw'); assert.equal(s.status, 'playing'); assert.equal(s.line, null);
