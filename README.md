@@ -37,7 +37,7 @@ Requer Node.js 18 ou superior, sem dependências npm.
 node --test
 ```
 
-Para um jogo só: `node --test "<pasta>/tests/*.test.mjs"` (com as aspas). Regras e convenções comuns: [docs/regras-dos-jogos.md](docs/regras-dos-jogos.md) e [docs/convencoes-dos-jogos.md](docs/convencoes-dos-jogos.md).
+Para um jogo só: `node --test "<pasta>/tests/*.test.mjs"` (com as aspas). Regras e convenções comuns ficam em `docs/`, que é só local (fora do git).
 
 ## Conteúdo a revisar
 
