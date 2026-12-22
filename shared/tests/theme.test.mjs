@@ -8,8 +8,8 @@ import { applyTheme } from '../../tools/apply-theme.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cssText = readFileSync(path.join(dir, '..', 'theme.css'), 'utf8');
 const jsText = readFileSync(path.join(dir, '..', 'theme.js'), 'utf8');
-const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick } =
-  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick };')();
+const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick, HISTORY_MAX, historyKey, pushHistory, readHistory, writeHistory, formatDay } =
+  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick, HISTORY_MAX, historyKey, pushHistory, readHistory, writeHistory, formatDay };')();
 
 test('resolveTheme: escolha salva vence o sistema', () => {
   assert.equal(resolveTheme('dark', false), 'dark');
@@ -106,7 +106,7 @@ test('sair do jogo: mensagem fixa, modal do site e não o confirm do navegador',
   assert.ok(!/window\.confirm/.test(jsText), 'theme.js não deve usar window.confirm');
   assert.match(jsText, /leave-dialog/);
   assert.match(jsText, /Cancelar/);
-  assert.match(jsText, />Sair</);
+  assert.match(jsText, /'Sair'/);
 });
 test('isNewTabClick: só Ctrl/Cmd/Shift ou botão do meio pulam a pergunta', () => {
   assert.equal(isNewTabClick({ button: 0 }), false);
@@ -115,3 +115,37 @@ test('isNewTabClick: só Ctrl/Cmd/Shift ou botão do meio pulam a pergunta', () 
   assert.equal(isNewTabClick({ button: 0, shiftKey: true }), true);
   assert.equal(isNewTabClick({ button: 1 }), true);
 });
+
+const mk = (n, extra = {}) => ({ at: n, level: '', result: 'Venceu', detail: '', ...extra });
+const memStore = (init = {}) => ({ m: { ...init }, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); } });
+
+test('histórico: chave e limite', () => { assert.equal(historyKey('forca'), 'luna-forca:history'); assert.equal(HISTORY_MAX, 10); });
+test('histórico: mais recente primeiro e no máximo 10', () => {
+  let list = [];
+  for (let i = 1; i <= 12; i++) list = pushHistory(list, mk(i));
+  assert.deepEqual(list.map(e => e.at), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+});
+test('histórico: mesmo id substitui em vez de duplicar', () => {
+  let list = pushHistory([], mk(1, { id: 'a', result: 'Perdeu' }));
+  list = pushHistory(list, mk(2, { id: 'a' }));
+  assert.equal(list.length, 1);
+  assert.equal(list[0].result, 'Venceu');
+});
+test('histórico: sem id nunca substitui', () => assert.equal(pushHistory([mk(1)], mk(2)).length, 2));
+test('histórico: grava e lê por jogo', () => {
+  const s = memStore();
+  writeHistory(s, 'forca', [mk(5)]);
+  assert.ok('luna-forca:history' in s.m);
+  assert.deepEqual(readHistory(s, 'forca'), [mk(5)]);
+  assert.deepEqual(readHistory(s, 'sudoku'), []);
+});
+test('histórico: dado corrompido ou storage bloqueado não quebra', () => {
+  for (const v of ['abc', '{}', 'null', '"x"']) assert.deepEqual(readHistory(memStore({ 'luna-forca:history': v }), 'forca'), []);
+  const mixed = JSON.stringify([null, { at: 'x' }, { at: 1 }, mk(1e300), mk(7)]);
+  assert.deepEqual(readHistory(memStore({ 'luna-forca:history': mixed }), 'forca'), [mk(7)]);
+  const blocked = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.deepEqual(readHistory(blocked, 'forca'), []);
+  assert.doesNotThrow(() => writeHistory(blocked, 'forca', [mk(1)]));
+  assert.deepEqual(readHistory(null, 'forca'), []);
+});
+test('formatDay: DD/MM', () => assert.equal(formatDay(new Date(2026, 11, 5, 10).getTime()), '05/12'));

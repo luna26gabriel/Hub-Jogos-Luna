@@ -78,7 +78,10 @@ dialog::backdrop { background: var(--backdrop); }
 :root[data-ads="off"] .page { grid-template-columns: minmax(0, 1fr); gap: 0; }
 
 dialog.start-screen { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; background: var(--bg); box-shadow: none; }
-dialog.start-screen[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+dialog.start-screen[open] { display: flex; flex-direction: column; align-items: center; padding: 24px; text-align: center; }
+/* Centraliza quando cabe; quando não cabe, rola sem cortar o topo (justify-content: center cortaria). */
+dialog.start-screen[open] > :first-child { margin-top: auto; }
+dialog.start-screen[open] > :last-child { margin-bottom: auto; }
 .start-screen .start-body { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(320px, 100%); }
 .start-screen h1 { margin: 0 0 4px; font-size: 32px; padding-bottom: 8px; border-bottom: 3px solid var(--gold); }
 .start-screen p { margin: 0; color: var(--muted); }
@@ -87,6 +90,19 @@ dialog.start-screen[open] { display: flex; flex-direction: column; align-items: 
 .theme-btn { width: 40px; height: 40px; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
 .theme-btn:hover { background: var(--surface-2); }
 .start-screen .badge { font-size: 12px; font-weight: 700; color: var(--gold-strong); border: 1px solid var(--gold-strong); border-radius: 999px; padding: 1px 8px; }
+
+.start-panels { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; width: min(720px, 100%); margin-top: 24px; text-align: left; }
+@media (min-width: 768px) { .start-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.start-panel { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.start-panel h2 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--gold); font-size: 16px; }
+.record-list, .history-list { margin: 0; padding: 0; list-style: none; }
+.record-list div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.record-list dt { color: var(--muted); }
+.record-list dd { margin: 0; font-weight: 700; text-align: right; }
+.history-list li { display: grid; grid-template-columns: 3.5em 6em minmax(0, 1fr); column-gap: 8px; padding: 4px 0; }
+.history-list li + li { border-top: 1px solid var(--line); }
+.history-list time, .history-list .h-detail { color: var(--muted); }
+.history-list .h-detail { grid-column: 3; }
 
 .back-link { align-self: flex-start; color: var(--gold-strong); text-decoration: none; font-weight: 600; }
 .back-link:hover { text-decoration: underline; }
