@@ -283,14 +283,14 @@ if (typeof document !== 'undefined') {
       else if (mq.addListener) mq.addListener(onSystem);
     }
 
-    // Histórico da visita: fica em memória (funciona com storage bloqueado) e é gravado a cada partida.
+    // Histórico: relido do storage a cada partida (outra aba pode ter gravado). A lista em memória vale com storage bloqueado.
     let game = null, history = [];
     window.LunaHistory = {
       add({ id, level = '', result = '', detail = '' }) {
         if (!game) return;
         const entry = { at: Date.now(), level, result, detail };
         if (id !== undefined) entry.id = id;
-        history = pushHistory(history, entry);
+        history = pushHistory(storage ? readHistory(storage, game) : history, entry);
         writeHistory(storage, game, history);
       },
     };
@@ -355,7 +355,9 @@ if (typeof document !== 'undefined') {
         });
         if (opts) {
           const panels = el('div', 'start-panels');
-          panels.append(panel('Recordes', recordList(opts.records())), panel('Histórico', historyList()));
+          // Estatística salva inválida não pode impedir a tela inicial: fica sem o quadro Recordes.
+          try { panels.append(panel('Recordes', recordList(opts.records()))); } catch (e) { console.error(e); }
+          panels.append(panel('Histórico', historyList()));
           dlg.append(panels);
         }
         if (!dlg.open) dlg.showModal();
@@ -386,7 +388,7 @@ if (typeof document !== 'undefined') {
       dlg.querySelector('[data-leave="stay"]').addEventListener('click', () => answer(false));
       dlg.querySelector('[data-leave="go"]').addEventListener('click', () => answer(true));
       dlg.addEventListener('click', e => { if (e.target === dlg) answer(false); }); // clique fora = Cancelar
-      // Esc. O evento chega depois: se uma nova pergunta já reabriu o modal, não é com ela.
+      // Fechamento sem botão (Esc) = Cancelar. O evento chega depois: com o modal já reaberto por outra pergunta, ignora.
       dlg.addEventListener('close', () => { if (!dlg.open) answer(false); });
       document.body.appendChild(dlg);
       confirmDlg = dlg;
@@ -394,7 +396,8 @@ if (typeof document !== 'undefined') {
     }
     // Já há uma pergunta aberta: a nova resolve false e a primeira continua valendo.
     function ask(message, okLabel, from = document.activeElement) {
-      if (pending) return Promise.resolve(false);
+      if (pending && confirmDlg.open) return Promise.resolve(false);
+      answer(false); // fechado por Esc e o evento ainda não chegou: encerra a anterior
       const dlg = confirmDialog();
       dlg.querySelector('.leave-msg').textContent = message;
       dlg.querySelector('[data-leave="go"]').textContent = okLabel;
