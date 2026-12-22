@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mega Jogo da Velha</title>
+<style>
+</style>
+</head>
+<body>
+<script id="mega-jogo-da-velha-logic">
+const MEGA_CONFIG = { cpuDelayMs: 400, hardNodes: 20000 };
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const other = mark => (mark === 'X' ? 'O' : 'X');
+const isMark = v => v === 'X' || v === 'O';
+const isIndex = n => Number.isInteger(n) && n >= 0 && n < 9;
+// target: tabuleiro em que se deve jogar; null = livre.
+function newGame(starter) {
+  return {
+    cells: Array.from({ length: 9 }, () => Array(9).fill(null)), boards: Array(9).fill(null),
+    target: null, turn: starter, starter, status: 'playing', winner: null, line: null, moves: 0, last: null
+  };
+}
+function lineOf(marks, mark) {
+  return LINES.find(l => l.every(i => marks[i] === mark)) || null;
+}
+// Resultado de um tabuleiro pequeno: 'X', 'O', 'draw' (cheio sem linha) ou null (aberto).
+function smallResult(cells) {
+  if (lineOf(cells, 'X')) return 'X';
+  if (lineOf(cells, 'O')) return 'O';
+  return cells.includes(null) ? null : 'draw';
+}
+function legalBoards(state) {
+  if (state.status !== 'playing') return [];
+  if (state.target !== null) return [state.target];
+  return state.boards.map((r, b) => (r === null ? b : -1)).filter(b => b >= 0);
+}
+function legalMoves(state) {
+  return legalBoards(state).flatMap(b =>
+    state.cells[b].map((v, c) => (v === null ? [b, c] : null)).filter(Boolean));
+}
+// Jogada inválida devolve o mesmo objeto: a interface compara por identidade.
+function play(state, b, c) {
+  if (!isIndex(b) || !isIndex(c) || !legalBoards(state).includes(b) || state.cells[b][c] !== null) return state;
+  const cells = state.cells.slice();
+  cells[b] = cells[b].slice();
+  cells[b][c] = state.turn;
+  const boards = state.boards.slice();
+  boards[b] = smallResult(cells[b]);
+  const next = { ...state, cells, boards, target: null, moves: state.moves + 1, last: [b, c] };
+  const line = lineOf(boards, state.turn);
+  if (line) return { ...next, status: 'won', winner: state.turn, line };
+  if (!boards.includes(null)) return { ...next, status: 'draw' };
+  return { ...next, turn: other(state.turn), target: boards[c] === null ? c : null };
+}
+// Só uma partida terminada passa a vez de começar.
+function nextStarter(state) {
+  return state.status === 'playing' ? state.starter : other(state.starter);
+}
+const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+function emptyStats() {
+  return Object.fromEntries(Object.keys(LEVEL_NAMES).map(l => [l, { w: 0, d: 0, l: 0 }]));
+}
+// Contra o computador a pessoa é X.
+function recordResult(stats, level, winner) {
+  const key = winner === 'X' ? 'w' : winner === 'O' ? 'l' : 'd';
+  return { ...stats, [level]: { ...stats[level], [key]: stats[level][key] + 1 } };
+}
+const STATS_KEY = 'luna-mega-jogo-da-velha:stats';
+const LEVEL_KEY = 'luna-mega-jogo-da-velha:level';
+const PLAYERS_KEY = 'luna-mega-jogo-da-velha:players';
+const GAME_KEY = 'luna-mega-jogo-da-velha:game';
+function isTally(t) {
+  return !!t && [t.w, t.d, t.l].every(n => Number.isInteger(n) && n >= 0);
+}
+function loadStats(storage) {
+  const stats = emptyStats();
+  try {
+    const saved = JSON.parse(storage.getItem(STATS_KEY));
+    for (const level of Object.keys(stats)) {
+      const t = saved && saved[level];
+      if (isTally(t)) stats[level] = { w: t.w, d: t.d, l: t.l };
+    }
+  } catch (e) { /* storage indisponível ou dado corrompido */ }
+  return stats;
+}
+function saveStats(storage, stats) {
+  try { storage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* storage indisponível */ }
+}
+function loadLevel(storage) {
+  try { const v = storage.getItem(LEVEL_KEY); return Object.hasOwn(LEVEL_NAMES, v) ? v : 'facil'; } catch (e) { return 'facil'; }
+}
+function saveLevel(storage, level) {
+  try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
+}
+function loadPlayers(storage) {
+  try { return Number(storage.getItem(PLAYERS_KEY)) === 2 ? 2 : 1; } catch (e) { return 1; }
+}
+function savePlayers(storage, n) {
+  try { storage.setItem(PLAYERS_KEY, String(n)); } catch (e) { /* storage indisponível */ }
+}
+const isNine = list => Array.isArray(list) && list.length === 9;
+// Só uma partida em andamento e possível é retomada; devolve o estado conferido ou null.
+function checkState(s) {
+  if (!s || !isNine(s.cells) || !s.cells.every(b => isNine(b) && b.every(v => v === null || isMark(v)))) return null;
+  const { cells, starter, moves, last } = s;
+  const boards = cells.map(smallResult);
+  if (!isNine(s.boards) || boards.some((r, i) => s.boards[i] !== r)) return null;
+  if (lineOf(boards, 'X') || lineOf(boards, 'O') || !boards.includes(null)) return null;
+  if (s.status !== 'playing' || s.winner !== null || s.line !== null || !isMark(starter)) return null;
+  const marks = cells.flat().filter(Boolean);
+  if (moves !== marks.length || marks.filter(v => v === starter).length !== Math.ceil(moves / 2)) return null;
+  const turn = moves % 2 ? other(starter) : starter;
+  if (s.turn !== turn) return null;
+  let target = null;
+  if (moves === 0) {
+    if (last !== null) return null;
+  } else {
+    if (!Array.isArray(last) || last.length !== 2 || !last.every(isIndex) || cells[last[0]][last[1]] !== other(turn)) return null;
+    if (boards[last[1]] === null) target = last[1];
+  }
+  if (s.target !== target) return null;
+  return { cells, boards, target, turn, starter, status: 'playing', winner: null, line: null, moves, last };
+}
+function saveGame(storage, { state, players, level }) {
+  try { storage.setItem(GAME_KEY, JSON.stringify({ state, players, level })); } catch (e) { /* storage indisponível */ }
+}
+function loadGame(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(GAME_KEY));
+    const state = saved && checkState(saved.state);
+    if (state && (saved.players === 1 || saved.players === 2) && Object.hasOwn(LEVEL_NAMES, saved.level)) {
+      return { state, players: saved.players, level: saved.level };
+    }
+  } catch (e) { /* storage indisponível ou dado corrompido */ }
+  return null;
+}
+// O storage em memória da interface não tem removeItem.
+function clearGame(storage) {
+  try { storage.setItem(GAME_KEY, 'null'); } catch (e) { /* storage indisponível */ }
+}
+// Chamada só com a partida terminada.
+function historyEntry(state, players, level) {
+  const detail = state.moves + ' jogadas';
+  if (players === 2) {
+    const result = state.winner ? 'Jogador ' + (state.winner === 'X' ? 1 : 2) + ' venceu' : 'Empate';
+    return { level: '2 jogadores', result, detail };
+  }
+  const result = state.winner === 'X' ? 'Venceu' : state.winner === 'O' ? 'Perdeu' : 'Empate';
+  return { level: LEVEL_NAMES[level], result, detail };
+}
+function recordRows(stats) {
+  return Object.keys(LEVEL_NAMES).map(l => {
+    const { w, d, l: lost } = stats[l];
+    return [LEVEL_NAMES[l], w + d + lost ? w + ' V · ' + d + ' E · ' + lost + ' D' : '—'];
+  });
+}
+const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'clearGame', 'historyEntry', 'recordRows'];
+</script>
+<script id="mega-jogo-da-velha-ui">
+</script>
+</body>
+</html>
