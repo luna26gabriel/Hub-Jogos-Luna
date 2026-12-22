@@ -5,9 +5,8 @@ const THEME_KEY = 'cnn-jogos:theme';
 const ADS_ENABLED = false;
 
 const LEAVE_MSG = 'Quer mesmo sair do jogo?';
-function confirmLeave(confirmFn) {
-  try { return !!confirmFn(LEAVE_MSG); } catch (e) { return false; }
-}
+// Clique que abre em outra aba/janela (Ctrl/Cmd/Shift ou botão do meio) não sai do jogo: não pergunta.
+function isNewTabClick(e) { return !!(e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0); }
 
 function resolveTheme(saved, prefersDark) {
   if (saved === 'dark' || saved === 'light') return saved;
@@ -91,13 +90,51 @@ if (typeof document !== 'undefined') {
       },
     };
 
+    // Modal "Quer mesmo sair do jogo?" no estilo do site (no lugar do confirm do navegador).
+    // Aberto, ele conta como dialog[open]: os jogos que param o tempo com modal aberto param aqui também.
+    // Os jogos ouvem 'cnn-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
+    let leaveDlg = null, leaveHref = null, leaveFrom = null;
+    function leaveDialog() {
+      if (leaveDlg) return leaveDlg;
+      const dlg = document.createElement('dialog');
+      dlg.id = 'leave-dialog';
+      dlg.className = 'leave-dialog';
+      dlg.setAttribute('aria-labelledby', 'leave-title');
+      dlg.innerHTML = '<div class="leave-body"><p id="leave-title" class="leave-msg"></p>' +
+        '<div class="leave-actions"><button type="button" class="btn-sec" data-leave="stay">Cancelar</button>' +
+        '<button type="button" class="btn-main" data-leave="go">Sair</button></div></div>';
+      dlg.querySelector('.leave-msg').textContent = LEAVE_MSG;
+      dlg.querySelector('[data-leave="stay"]').addEventListener('click', () => dlg.close());
+      dlg.querySelector('[data-leave="go"]').addEventListener('click', () => {
+        const href = leaveHref;
+        leaveFrom = null;
+        dlg.close();
+        if (href) window.location.href = href;
+      });
+      dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // clique fora = Cancelar
+      dlg.addEventListener('close', () => { if (leaveFrom && leaveFrom.focus) leaveFrom.focus(); leaveFrom = null; });
+      document.body.appendChild(dlg);
+      leaveDlg = dlg;
+      return dlg;
+    }
+    function askLeave(link) {
+      const dlg = leaveDialog();
+      if (dlg.open) return;
+      leaveHref = link.href;
+      leaveFrom = link;
+      window.dispatchEvent(new Event('cnn-leaveprompt'));
+      dlg.showModal();
+      dlg.querySelector('[data-leave="stay"]').focus();
+    }
+
     paint();
     function bind() {
       for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.CNNTheme.toggle());
       for (const link of document.querySelectorAll('.back-link--header')) {
         link.addEventListener('click', e => {
-          if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-          if (!confirmLeave(window.confirm.bind(window))) e.preventDefault();
+          if (isNewTabClick(e)) return;
+          e.preventDefault();
+          askLeave(link);
         });
       }
       paint();

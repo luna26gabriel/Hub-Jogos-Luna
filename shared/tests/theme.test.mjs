@@ -8,8 +8,8 @@ import { applyTheme } from '../../tools/apply-theme.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cssText = readFileSync(path.join(dir, '..', 'theme.css'), 'utf8');
 const jsText = readFileSync(path.join(dir, '..', 'theme.js'), 'utf8');
-const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, confirmLeave } =
-  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, confirmLeave };')();
+const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick } =
+  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick };')();
 
 test('resolveTheme: escolha salva vence o sistema', () => {
   assert.equal(resolveTheme('dark', false), 'dark');
@@ -101,13 +101,17 @@ test('applyTheme: partes em CRLF dão o mesmo resultado que em LF', () => {
   assert.equal(applyTheme(html, crlfParts), applyTheme(html, parts));
 });
 
-test('confirmLeave pergunta com a mensagem fixa e respeita a resposta', () => {
-  let asked;
-  assert.equal(confirmLeave(m => { asked = m; return true; }), true);
-  assert.equal(asked, 'Quer mesmo sair do jogo?');
+test('sair do jogo: mensagem fixa, modal do site e não o confirm do navegador', () => {
   assert.equal(LEAVE_MSG, 'Quer mesmo sair do jogo?');
-  assert.equal(confirmLeave(() => false), false);
+  assert.ok(!/window\.confirm/.test(jsText), 'theme.js não deve usar window.confirm');
+  assert.match(jsText, /leave-dialog/);
+  assert.match(jsText, /Cancelar/);
+  assert.match(jsText, />Sair</);
 });
-test('confirmLeave: confirm que lança não deixa sair', () => {
-  assert.equal(confirmLeave(() => { throw new Error('x'); }), false);
+test('isNewTabClick: só Ctrl/Cmd/Shift ou botão do meio pulam a pergunta', () => {
+  assert.equal(isNewTabClick({ button: 0 }), false);
+  assert.equal(isNewTabClick({ button: 0, ctrlKey: true }), true);
+  assert.equal(isNewTabClick({ button: 0, metaKey: true }), true);
+  assert.equal(isNewTabClick({ button: 0, shiftKey: true }), true);
+  assert.equal(isNewTabClick({ button: 1 }), true);
 });
