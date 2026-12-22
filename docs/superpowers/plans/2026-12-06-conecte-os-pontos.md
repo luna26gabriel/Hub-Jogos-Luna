@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Todas as de `docs/convencoes-dos-jogos.md`.
-- Título exibido: **"Conecte os Pontos"** (sem usar nome nem visual de apps existentes do gênero). Chaves: `cnn-conecte-os-pontos:best`, `cnn-conecte-os-pontos:stats`, `cnn-conecte-os-pontos:level`.
+- Título exibido: **"Conecte os Pontos"** (sem usar nome nem visual de apps existentes do gênero). Chaves: `luna-conecte-os-pontos:best`, `luna-conecte-os-pontos:stats`, `luna-conecte-os-pontos:level`.
 - `CONECTE_CONFIG = { levels: { facil: { size: 5, colors: [4, 5] }, medio: { size: 7, colors: [6, 7] }, dificil: { size: 9, colors: [8, 9] } }, minSegment: 3 }`.
 - `COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f2c500', '#f58231', '#911eb4', '#2bb5d8', '#f032e6', '#9a6324']`. A cor `k` é `COLORS[k]`.
 - Célula `i = linha * size + coluna`. Vizinhas = só cima, baixo, esquerda e direita.

@@ -49,14 +49,14 @@
 - O vermelho `#dc3636` deixa de ser cor de destaque: onde era destaque (linha do cabeçalho, `.btn-main`, `.btn-ad`, borda do turno na memória, início da seleção no caça-palavras) vira `--gold`; onde significava erro (`.ch.red` da forca, `.cell.bad` do sudoku, comida da cobrinha) vira `--danger`.
 - Cores próprias do jogo que identificam peças continuam como estão: `COLORS` do conecte-os-pontos e `FOUND_COLORS` do caça-palavras (ficam no script, não no CSS).
 - Textos fixos: botões da tela inicial "Jogar local" e "Jogar online", selo "Em breve", subtítulo "Escolha como jogar"; botão de tema com `aria-label` "Ativar modo claro" (mostrando `☀`) no escuro e "Ativar modo escuro" (mostrando `☾`) no claro.
-- Chaves de storage novas: `cnn-jogos:theme` (valor `"dark"` ou `"light"`, compartilhada entre os jogos).
+- Chaves de storage novas: `luna-jogos:theme` (valor `"dark"` ou `"light"`, compartilhada entre os jogos).
 
 ## Review Focus
 
 1. **Storage bloqueado** (Safari privado, iframe sem permissão): o botão de tema funciona durante a visita e nada lança exceção → testes `readSavedTheme`/`saveTheme` com storage que lança (Task 1).
 2. **Esc ou teclado físico com a tela inicial aberta**: Esc não fecha a tela inicial; teclas não fazem jogada no Termo/Forca/Sudoku/Cobrinha, e cronômetros não andam antes de "Jogar local" → a tela inicial é um `<dialog>` (os jogos já ignoram teclado e pausam o tempo com `dialog[open]`), coberto pelo teste estrutural `start-screen é <dialog>` (Task 1) e pela verificação manual de cada jogo.
 3. **Derrota com publicidade desligada** (Forca, Termo, Cobrinha, Sudoku desafio): o modal de resultado aparece já como derrota final, mostra a resposta quando o jogo a revela, conta nas estatísticas e não oferece botão de anúncio → teste `canWatchAd` com a configuração publicada em cada um dos 4 jogos e verificação manual de uma derrota.
-4. **Trocar de modo com a partida aberta**: canvas (cobrinha) e SVG (conecte) redesenham na hora com as cores do novo modo, inclusive com a cobrinha pausada → evento `cnn-themechange` (Task 1) consumido nas Tasks 5 e 8, verificação manual.
+4. **Trocar de modo com a partida aberta**: canvas (cobrinha) e SVG (conecte) redesenham na hora com as cores do novo modo, inclusive com a cobrinha pausada → evento `luna-themechange` (Task 1) consumido nas Tasks 5 e 8, verificação manual.
 5. **Contraste no modo escuro**: texto, botão dourado e dourado como texto legíveis nos dois modos → teste de contraste ≥ 4,5:1 sobre os pares da paleta (Task 1); cores próprias (pares do conecte com `fill-opacity: .18`, `FOUND_COLORS`) conferidas à mão no escuro.
 
 ---
@@ -73,16 +73,16 @@
 
 **Interfaces:**
 - Produces (em `shared/theme.js`, funções de topo, sem `export`):
-  - `const THEME_KEY = 'cnn-jogos:theme'`
+  - `const THEME_KEY = 'luna-jogos:theme'`
   - `const ADS_ENABLED = false`
   - `resolveTheme(saved: string | null, prefersDark: boolean): 'dark' | 'light'` — `'dark'`/`'light'` salvos vencem; qualquer outro valor cai no sistema.
   - `nextTheme(current: 'dark' | 'light'): 'dark' | 'light'`
   - `readSavedTheme(storage): string | null` — `null` se `getItem` lançar.
   - `saveTheme(storage, theme): void` — engole exceções.
   - Runtime (só quando `typeof document !== 'undefined'`), executado no `<head>`: define `document.documentElement.dataset.theme` e `dataset.ads = ADS_ENABLED ? 'on' : 'off'`; sem escolha salva, acompanha `matchMedia('(prefers-color-scheme: dark)')`. Expõe:
-    - `window.CNNTheme = { current(): 'dark'|'light', toggle(): void, color(name: string): string }` — `color('--surface')` lê a variável computada em `document.documentElement`. Cada troca de modo dispara `window.dispatchEvent(new Event('cnn-themechange'))`.
+    - `window.LunaTheme = { current(): 'dark'|'light', toggle(): void, color(name: string): string }` — `color('--surface')` lê a variável computada em `document.documentElement`. Cada troca de modo dispara `window.dispatchEvent(new Event('luna-themechange'))`.
     - Liga (no `DOMContentLoaded`) todo botão `[data-theme-toggle]` a `toggle()` e mantém o ícone e o `aria-label` (textos em Global Constraints).
-    - `window.CNNStart = { init(onLocal: () => void): void }` — abre `#start-screen` com `showModal()`, impede o `cancel` (Esc), não fecha com clique fora; clique em `#btn-local` fecha o dialog e chama `onLocal` uma única vez. `#btn-online` fica `disabled`.
+    - `window.LunaStart = { init(onLocal: () => void): void }` — abre `#start-screen` com `showModal()`, impede o `cancel` (Esc), não fecha com clique fora; clique em `#btn-local` fecha o dialog e chama `onLocal` uma única vez. `#btn-online` fica `disabled`.
 - Produces (em `shared/theme.css`): tokens da tabela de Global Constraints com os seletores exatos `:root { … }` e `:root[data-theme="dark"] { … }`, mais `:root[data-ads="off"] { --ad-space: 0px; }`; regras comuns: `body` (fundo/texto/`color-scheme`), `header` (borda inferior `3px solid var(--gold)`), `header button` e hover, `.btn-main` (fundo `--gold`, texto `--on-gold`), `.btn-sec`, `.btn-ad`, `dialog`/`::backdrop`/`.modal-body`/`.modal-close`, `.toast-msg`, `.levels` (nível marcado com `--gold`), `:focus-visible` com contorno `--gold`, `.ad` (fundo `--surface-2`, texto `--muted`), publicidade desligada (`:root[data-ads="off"] .ad { display: none !important }`, `body` sem `padding-bottom`, `.page` em coluna única no desktop), e a tela inicial (`.start-screen` ocupando a viewport inteira com fundo `--bg`, título com sublinhado dourado, `.btn-start` largos empilhados, `.badge` "Em breve" em `--gold-strong`).
 - Produces (em `tools/apply-theme.mjs`): `export function applyTheme(html: string, parts: { fontsBlock: string, themeCss: string, themeJs: string }): string` e `export function loadParts(root: string): { fontsBlock, themeCss, themeJs }`; o `main` só roda quando o arquivo é executado direto (`process.argv[1]` igual ao próprio arquivo).
   - CSS entre `/*THEME:START*/` e `/*THEME:END*/`, logo depois do bloco `/*FONTS:END*/` (criado se não existir, substituído se existir).
@@ -109,7 +109,7 @@ test('resolveTheme: sem escolha válida segue o sistema', () => {
   assert.equal(resolveTheme('azul', true), 'dark');
 });
 test('nextTheme alterna', () => { assert.equal(nextTheme('dark'), 'light'); assert.equal(nextTheme('light'), 'dark'); });
-test('constantes', () => { assert.equal(THEME_KEY, 'cnn-jogos:theme'); assert.equal(ADS_ENABLED, false); });
+test('constantes', () => { assert.equal(THEME_KEY, 'luna-jogos:theme'); assert.equal(ADS_ENABLED, false); });
 test('storage que lança não quebra', () => {
   const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.equal(readSavedTheme(bad), null);
@@ -145,7 +145,7 @@ test(`${g}: tela inicial`, () => {
   assert.match(html, /<dialog id="start-screen"/);
   assert.match(html, /<button[^>]*id="btn-local"[^>]*>Jogar local</);
   assert.match(html, /<button[^>]*id="btn-online"[^>]*\bdisabled\b/);
-  assert.match(html, /CNNStart\.init\(/);
+  assert.match(html, /LunaStart\.init\(/);
 });
 test(`${g}: botão de tema`, () => assert.match(html, /data-theme-toggle/));
 test(`${g}: CSS do jogo só usa variáveis`, () => {
@@ -174,7 +174,7 @@ Expected: PASS em todos (jogos ainda sem tema: `THEMED` vazio; os testes antigos
 - [ ] **Step 6: Documentação**
 
 - `README.md`: na seção "Estrutura", trocar "Nenhum arquivo é compartilhado entre pastas" por: o visual e o comportamento comuns ficam em `shared/` e são embutidos em cada jogo por `node tools/apply-theme.mjs`; o entregável continua um arquivo único. Reescrever "Tema (fonte e cor)" para a paleta preta/branca/dourada, a variável a editar em `shared/theme.css` e o comando. Nova seção "Publicidade desligada" explicando como religar: `ADS_ENABLED = true` em `shared/theme.js` e `ads.enabled: true` em `TERMO_CONFIG`, `FORCA_CONFIG`, `COBRINHA_CONFIG` e `SUDOKU_CONFIG`, depois `node tools/apply-theme.mjs`. Na tabela de status, coluna Publicidade de todos os jogos: "⚪ desligada".
-- `docs/convencoes-dos-jogos.md`: na seção "Layout e publicidade", trocar a linha "Cores:" pela referência à paleta de `shared/theme.css` (o CSS do jogo só usa `var(--…)`); acrescentar seções curtas "Tela inicial" (markup da Task 2, `CNNStart.init(bootGame)`) e "Modo claro/escuro" (`[data-theme-toggle]` no cabeçalho, `cnn-themechange` para canvas/SVG); no cabeçalho, `border-bottom` passa a ser dourado.
+- `docs/convencoes-dos-jogos.md`: na seção "Layout e publicidade", trocar a linha "Cores:" pela referência à paleta de `shared/theme.css` (o CSS do jogo só usa `var(--…)`); acrescentar seções curtas "Tela inicial" (markup da Task 2, `LunaStart.init(bootGame)`) e "Modo claro/escuro" (`[data-theme-toggle]` no cabeçalho, `luna-themechange` para canvas/SVG); no cabeçalho, `border-bottom` passa a ser dourado.
 
 - [ ] **Step 7: Commit**
 
@@ -193,7 +193,7 @@ git commit -m "feat(tema): tema comum preto/branco/dourado, tela inicial e chave
 - Modify: `shared/tests/games.test.mjs` (`THEMED` ganha `'termo'`)
 
 **Interfaces:**
-- Consumes: `CNNStart.init`, `[data-theme-toggle]`, variáveis de `shared/theme.css`, `--ad-space` (Task 1).
+- Consumes: `LunaStart.init`, `[data-theme-toggle]`, variáveis de `shared/theme.css`, `--ad-space` (Task 1).
 - Produces (padrão repetido nas Tasks 3–8):
   - Markup da tela inicial, logo depois de `<body>`, com o título exibido do jogo:
     ```html
@@ -206,7 +206,7 @@ git commit -m "feat(tema): tema comum preto/branco/dourado, tela inicial e chave
     </div></dialog>
     ```
   - No cabeçalho, antes do "?": `<button type="button" data-theme-toggle aria-label="Ativar modo escuro">☾</button>` (o runtime corrige ícone e rótulo).
-  - As linhas finais de inicialização do bloco de UI (o `render()`/`newGameUI()` + abrir resultado ou ajuda na primeira visita) passam para `function bootGame()`, e o script termina com `CNNStart.init(bootGame);`. Listeners e `setInterval` continuam registrados como hoje.
+  - As linhas finais de inicialização do bloco de UI (o `render()`/`newGameUI()` + abrir resultado ou ajuda na primeira visita) passam para `function bootGame()`, e o script termina com `LunaStart.init(bootGame);`. Listeners e `setInterval` continuam registrados como hoje.
   - `ads: { enabled: false, … }` na config e `canWatchAd` devolve `false` quando `!config.ads.enabled`.
 
 - [ ] **Step 1: Escrever os testes**
@@ -247,7 +247,7 @@ Expected: PASS.
 
 - Abre na tela inicial; Esc não fecha; digitar letras não preenche o tabuleiro; "Jogar online" não clica. "Jogar local" mostra o jogo (e a ajuda, depois de `localStorage.clear()`).
 - 1280×800 e 375×667/320×568: sem nenhum espaço de publicidade, sem faixa vazia no rodapé, sem rolagem no mobile.
-- ☀/☾ troca o modo nos dois lugares; recarregar mantém; apagar `cnn-jogos:theme` e mudar o tema do sistema (DevTools › Rendering › prefers-color-scheme) acompanha.
+- ☀/☾ troca o modo nos dois lugares; recarregar mantém; apagar `luna-jogos:theme` e mudar o tema do sistema (DevTools › Rendering › prefers-color-scheme) acompanha.
 - Perder: modal "Não foi dessa vez" com a palavra e sem botão de anúncio.
 - Console sem erros, nos dois modos.
 
@@ -289,7 +289,7 @@ Cada uma segue a Task 2 inteira (mesmos passos, mesmo padrão de Interfaces, mes
 **Files:** Modify `cobrinha/index.html`, `cobrinha/tests/logic.test.mjs`, `shared/tests/games.test.mjs`.
 - Título: "Jogo da Cobrinha". Recompensado: `COBRINHA_CONFIG.ads.enabled: false`.
 - `--fixed: 330px` (mobile) → `calc(214px + var(--ad-space))`.
-- Canvas: as cores do `draw` vêm de `CNNTheme.color(...)`: fundo `--surface`, grade `--line`, corpo da cobra `--ok`, cabeça (hoje `#1f6b42`) `--gold`, comida `--danger`, bônus `--gold`, véu de pausa `--bg` com `globalAlpha = .85`, texto `--text`. `window.addEventListener('cnn-themechange', draw)`.
+- Canvas: as cores do `draw` vêm de `LunaTheme.color(...)`: fundo `--surface`, grade `--line`, corpo da cobra `--ok`, cabeça (hoje `#1f6b42`) `--gold`, comida `--danger`, bônus `--gold`, véu de pausa `--bg` com `globalAlpha = .85`, texto `--text`. `window.addEventListener('luna-themechange', draw)`.
 - Verificação extra: pausar, trocar de modo, o tabuleiro pausado redesenha nas cores novas; bater mostra "Fim de jogo" só com "Jogar de novo".
 - Commit: `feat(cobrinha): …`
 
@@ -315,7 +315,7 @@ Cada uma segue a Task 2 inteira (mesmos passos, mesmo padrão de Interfaces, mes
 
 **Files:** Modify `conecte-os-pontos/index.html`, `shared/tests/games.test.mjs`.
 - Título: "Conecte os Pontos". Sem recompensado.
-- SVG: grade `stroke` `#d0d0d0` → `CNNTheme.color('--line')`; `window.addEventListener('cnn-themechange', render)`. `COLORS` fica.
+- SVG: grade `stroke` `#d0d0d0` → `LunaTheme.color('--line')`; `window.addEventListener('luna-themechange', render)`. `COLORS` fica.
 - `--fixed: 320px` (mobile) → `calc(204px + var(--ad-space))`.
 - Verificação extra: pares coloridos e traços legíveis no escuro.
 - Commit: `feat(conecte-os-pontos): …`

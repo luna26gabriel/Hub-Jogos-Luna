@@ -171,7 +171,7 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 <script id="shared-theme">/*THEME-JS:START*/
 // Comportamento comum dos jogos: modo claro/escuro, tela inicial e chave da publicidade.
 // Fonte única; `node tools/apply-theme.mjs` embute este arquivo no <head> de cada <pasta>/index.html.
-const THEME_KEY = 'cnn-jogos:theme';
+const THEME_KEY = 'luna-jogos:theme';
 // Publicidade desligada por enquanto. Para religar: true aqui + ads.enabled nos *_CONFIG dos jogos.
 const ADS_ENABLED = false;
 
@@ -212,10 +212,10 @@ if (typeof document !== 'undefined') {
       if (next === theme) return;
       theme = next;
       paint();
-      window.dispatchEvent(new Event('cnn-themechange'));
+      window.dispatchEvent(new Event('luna-themechange'));
     }
 
-    window.CNNTheme = {
+    window.LunaTheme = {
       current() { return theme; },
       toggle() {
         choice = nextTheme(theme);
@@ -239,7 +239,7 @@ if (typeof document !== 'undefined') {
       else if (mq.addListener) mq.addListener(onSystem);
     }
 
-    window.CNNStart = {
+    window.LunaStart = {
       init(onLocal) {
         const dlg = document.getElementById('start-screen');
         if (!dlg) { onLocal(); return; }
@@ -263,7 +263,7 @@ if (typeof document !== 'undefined') {
 
     // Modal "Quer mesmo sair do jogo?" no estilo do site (no lugar do confirm do navegador).
     // Aberto, ele conta como dialog[open]: os jogos que param o tempo com modal aberto param aqui também.
-    // Os jogos ouvem 'cnn-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
+    // Os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
     let leaveDlg = null, leaveHref = null, leaveFrom = null;
     function leaveDialog() {
       if (leaveDlg) return leaveDlg;
@@ -293,14 +293,14 @@ if (typeof document !== 'undefined') {
       if (dlg.open) return;
       leaveHref = link.href;
       leaveFrom = link;
-      window.dispatchEvent(new Event('cnn-leaveprompt'));
+      window.dispatchEvent(new Event('luna-leaveprompt'));
       dlg.showModal();
       dlg.querySelector('[data-leave="stay"]').focus();
     }
 
     paint();
     function bind() {
-      for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.CNNTheme.toggle());
+      for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.LunaTheme.toggle());
       for (const link of document.querySelectorAll('.back-link--header')) {
         link.addEventListener('click', e => {
           if (isNewTabClick(e)) return;
@@ -462,8 +462,8 @@ function updateRecord(record, wrap, score) {
   const isNew = score > record[key];
   return { record: isNew ? { ...record, [key]: score } : record, isNew };
 }
-const RECORD_KEY = 'cnn-cobrinha:record';
-const WRAP_KEY = 'cnn-cobrinha:wrap';
+const RECORD_KEY = 'luna-cobrinha:record';
+const WRAP_KEY = 'luna-cobrinha:wrap';
 function loadRecord(storage) {
   try {
     const p = JSON.parse(storage.getItem(RECORD_KEY));
@@ -486,7 +486,7 @@ const LOGIC_EXPORTS = ['COBRINHA_CONFIG', 'mulberry32', 'OPPOSITE', 'placeFood',
 </script>
 <script id="cobrinha-ui">
 let storage;
-try { storage = window.localStorage; storage.getItem('cnn-probe'); }
+try { storage = window.localStorage; storage.getItem('luna-probe'); }
 catch (e) {
   const mem = {};
   storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
@@ -585,7 +585,7 @@ function draw() {
   if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cell = side / cfg.cols;
-  const C = n => window.CNNTheme.color(n);
+  const C = n => window.LunaTheme.color(n);
   ctx.fillStyle = C('--surface');
   ctx.fillRect(0, 0, side, side);
   ctx.strokeStyle = C('--line'); ctx.lineWidth = 1;
@@ -615,7 +615,7 @@ function render() {
   draw();
 }
 window.addEventListener('resize', draw);
-window.addEventListener('cnn-themechange', draw);
+window.addEventListener('luna-themechange', draw);
 
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', W: 'up', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right' };
 document.addEventListener('keyup', e => { if ((e.key === ' ' || e.code === 'Space') && e.target && e.target.closest && e.target.closest('button') && !anyModalOpen()) e.preventDefault(); });
@@ -649,7 +649,7 @@ $('wrap').addEventListener('change', e => { wrapMode = e.target.checked; saveWra
 function autoPause() { if (state.status === 'playing') setState(pause(state)); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoPause(); });
 window.addEventListener('blur', autoPause);
-window.addEventListener('cnn-leaveprompt', autoPause);
+window.addEventListener('luna-leaveprompt', autoPause);
 
 function openResultModal(ended) {
   const content = $('result-content'), actions = $('result-actions');
@@ -685,7 +685,7 @@ function bootGame() {
   render();
   if (firstVisit) helpModal.showModal();
 }
-CNNStart.init(bootGame);
+LunaStart.init(bootGame);
 </script>
 </body>
 </html>

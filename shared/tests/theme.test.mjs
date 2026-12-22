@@ -21,7 +21,7 @@ test('resolveTheme: sem escolha válida segue o sistema', () => {
   assert.equal(resolveTheme('azul', true), 'dark');
 });
 test('nextTheme alterna', () => { assert.equal(nextTheme('dark'), 'light'); assert.equal(nextTheme('light'), 'dark'); });
-test('constantes', () => { assert.equal(THEME_KEY, 'cnn-jogos:theme'); assert.equal(ADS_ENABLED, false); });
+test('constantes', () => { assert.equal(THEME_KEY, 'luna-jogos:theme'); assert.equal(ADS_ENABLED, false); });
 test('storage que lança não quebra', () => {
   const bad = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.equal(readSavedTheme(bad), null);

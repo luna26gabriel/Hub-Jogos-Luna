@@ -31,7 +31,7 @@ for (const g of THEMED) {
     assert.match(html, /<dialog id="start-screen"/);
     assert.match(html, /<button[^>]*id="btn-local"[^>]*>Jogar local</);
     assert.match(html, /<button[^>]*id="btn-online"[^>]*\bdisabled\b/);
-    assert.match(html, /CNNStart\.init\(/);
+    assert.match(html, /LunaStart\.init\(/);
   });
   test(`${g}: botão de tema`, () => assert.match(html, /data-theme-toggle/));
   test(`${g}: CSS do jogo só usa variáveis`, () => {

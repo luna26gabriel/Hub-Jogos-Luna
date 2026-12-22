@@ -90,7 +90,7 @@ test('salva e restaura a partida inteira', () => {
 test('partida terminada ou corrompida não volta', () => {
   const st = memStore();
   L.saveGame(st, { ...g(), status: 'won' }); assert.equal(L.loadGame(st), null);
-  st.setItem('cnn-sudoku:game', '{"values":[1,2]}'); assert.equal(L.loadGame(st), null);
+  st.setItem('luna-sudoku:game', '{"values":[1,2]}'); assert.equal(L.loadGame(st), null);
   const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.equal(L.loadGame(boom), null); assert.doesNotThrow(() => L.saveGame(boom, g()));
   L.saveGame(st, g()); L.clearGame(st); assert.equal(L.loadGame(st), null);

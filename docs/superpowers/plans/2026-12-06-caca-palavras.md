@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Todas as de `docs/convencoes-dos-jogos.md`.
-- Título exibido: **"Caça-palavras"**. Chaves: `cnn-caca-palavras:best`, `cnn-caca-palavras:level`.
+- Título exibido: **"Caça-palavras"**. Chaves: `luna-caca-palavras:best`, `luna-caca-palavras:level`.
 - Direções `[dr, dc]`: `DIRS = { E: [0, 1], S: [1, 0], SE: [1, 1], NE: [-1, 1], W: [0, -1], N: [-1, 0], NW: [-1, -1], SW: [1, -1] }`. Diretas: E, S, SE, NE. Invertidas: W, N, NW, SW.
 - Configuração:
 

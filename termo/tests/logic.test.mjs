@@ -144,7 +144,7 @@ test('loadState restaura hoje e descarta ontem', () => {
   assert.deepEqual(L.loadState(st, 4), L.newGameState(4));
   L.saveStats(st, L.recordResult(L.emptyStats(), 3, 2));
   assert.equal(L.loadStats(st).wins, 1);
-  assert.ok('cnn-termo:state' in mem && 'cnn-termo:stats' in mem);
+  assert.ok('luna-termo:state' in mem && 'luna-termo:stats' in mem);
 });
 
 test('dictionaryFor: a grafia da resposta vence a forma mais frequente', () => {

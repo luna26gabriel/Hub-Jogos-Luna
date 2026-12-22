@@ -1,6 +1,6 @@
 // Comportamento comum dos jogos: modo claro/escuro, tela inicial e chave da publicidade.
 // Fonte única; `node tools/apply-theme.mjs` embute este arquivo no <head> de cada <pasta>/index.html.
-const THEME_KEY = 'cnn-jogos:theme';
+const THEME_KEY = 'luna-jogos:theme';
 // Publicidade desligada por enquanto. Para religar: true aqui + ads.enabled nos *_CONFIG dos jogos.
 const ADS_ENABLED = false;
 
@@ -41,10 +41,10 @@ if (typeof document !== 'undefined') {
       if (next === theme) return;
       theme = next;
       paint();
-      window.dispatchEvent(new Event('cnn-themechange'));
+      window.dispatchEvent(new Event('luna-themechange'));
     }
 
-    window.CNNTheme = {
+    window.LunaTheme = {
       current() { return theme; },
       toggle() {
         choice = nextTheme(theme);
@@ -68,7 +68,7 @@ if (typeof document !== 'undefined') {
       else if (mq.addListener) mq.addListener(onSystem);
     }
 
-    window.CNNStart = {
+    window.LunaStart = {
       init(onLocal) {
         const dlg = document.getElementById('start-screen');
         if (!dlg) { onLocal(); return; }
@@ -92,7 +92,7 @@ if (typeof document !== 'undefined') {
 
     // Modal "Quer mesmo sair do jogo?" no estilo do site (no lugar do confirm do navegador).
     // Aberto, ele conta como dialog[open]: os jogos que param o tempo com modal aberto param aqui também.
-    // Os jogos ouvem 'cnn-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
+    // Os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
     let leaveDlg = null, leaveHref = null, leaveFrom = null;
     function leaveDialog() {
       if (leaveDlg) return leaveDlg;
@@ -122,14 +122,14 @@ if (typeof document !== 'undefined') {
       if (dlg.open) return;
       leaveHref = link.href;
       leaveFrom = link;
-      window.dispatchEvent(new Event('cnn-leaveprompt'));
+      window.dispatchEvent(new Event('luna-leaveprompt'));
       dlg.showModal();
       dlg.querySelector('[data-leave="stay"]').focus();
     }
 
     paint();
     function bind() {
-      for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.CNNTheme.toggle());
+      for (const btn of document.querySelectorAll('[data-theme-toggle]')) btn.addEventListener('click', () => window.LunaTheme.toggle());
       for (const link of document.querySelectorAll('.back-link--header')) {
         link.addEventListener('click', e => {
           if (isNewTabClick(e)) return;
