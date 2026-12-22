@@ -152,7 +152,7 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-bottom: 6px; }
 .controls[hidden] { display: none; }
 #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
-.modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+.modal-body h2 { margin: 0 0 12px; padding: 0 24px; font-size: clamp(19px, 6vw, 22px); text-align: center; }
 .modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
 .modal-body .center { text-align: center; }
 .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
@@ -729,12 +729,13 @@ function statusText() {
 
 // Os 9 botões são sempre os mesmos, só atualizados: o foco do teclado não se perde.
 function render() {
+  const blocked = state.status !== 'playing' || computerTurn();
   cells.forEach((cell, i) => {
     const mark = state.board[i];
     cell.textContent = mark || '';
     cell.className = 'cell' + (mark ? ' ' + mark.toLowerCase() : '') + (state.line && state.line.includes(i) ? ' win' : '');
     cell.setAttribute('aria-label', 'Linha ' + (Math.floor(i / 3) + 1) + ', coluna ' + (i % 3 + 1) + ', ' + (mark || 'vazia'));
-    cell.setAttribute('aria-disabled', String(mark !== null));
+    cell.setAttribute('aria-disabled', String(blocked || mark !== null));
   });
   $('status').textContent = statusText();
 }
@@ -751,7 +752,8 @@ function apply(index) {
 
 function finish() {
   if (players === 1) {
-    stats = recordResult(stats, level, state.winner);
+    // Relê antes de somar: outra aba pode ter gravado.
+    stats = recordResult(loadStats(storage), level, state.winner);
     saveStats(storage, stats);
   }
   LunaHistory.add(historyEntry(state, players, level));
