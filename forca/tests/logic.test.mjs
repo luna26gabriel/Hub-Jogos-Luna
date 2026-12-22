@@ -107,3 +107,15 @@ test('storage: ida e volta, corrompido e com erro', () => {
   for (let i = 0; i < 35; i++) L.pushRecent(st, 'W' + i, cfg);
   assert.equal(L.loadRecent(st).length, 30); assert.equal(L.loadRecent(st).at(-1), 'W34');
 });
+test('historyEntry: vitória, derrota, singular e sem erros', () => {
+  const won = { ...g('KIWI'), status: 'won', errors: 2 };
+  assert.deepEqual(L.historyEntry(won), { level: 'Padrão', result: 'Venceu', detail: '2 erros' });
+  assert.deepEqual(L.historyEntry({ ...won, errors: 1 }), { level: 'Padrão', result: 'Venceu', detail: '1 erro' });
+  assert.deepEqual(L.historyEntry({ ...won, errors: 0 }), { level: 'Padrão', result: 'Venceu', detail: 'Sem erros' });
+  assert.deepEqual(L.historyEntry({ ...won, status: 'lost', errors: 6 }), { level: 'Padrão', result: 'Perdeu', detail: '6 erros' });
+});
+test('recordRows: sem partidas e com estatística', () => {
+  assert.deepEqual(L.recordRows(L.emptyStats()), [['Vitórias', '—'], ['Sequência atual', '0'], ['Maior sequência', '0']]);
+  assert.deepEqual(L.recordRows({ played: 20, wins: 12, currentStreak: 4, maxStreak: 7 }),
+    [['Vitórias', '12 de 20'], ['Sequência atual', '4'], ['Maior sequência', '7']]);
+});

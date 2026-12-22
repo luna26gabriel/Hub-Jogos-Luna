@@ -646,6 +646,19 @@ function syncStats(state, stats) {
   }
   return { state, stats };
 }
+function historyEntry(state) {
+  const n = state.guesses.length;
+  return { id: 'dia-' + state.day, level: 'Padrão', result: state.status === 'won' ? 'Venceu' : 'Perdeu', detail: n + (n === 1 ? ' tentativa' : ' tentativas') };
+}
+function recordRows(stats, today) {
+  const best = Math.min(...Object.keys(stats.distribution).map(Number));
+  return [
+    ['Vitórias', stats.played ? stats.wins + ' de ' + stats.played : '—'],
+    ['Sequência atual', String(displayedStreak(stats, today))],
+    ['Maior sequência', String(stats.maxStreak)],
+    ['Melhor resultado', Number.isFinite(best) ? best + (best === 1 ? ' tentativa' : ' tentativas') : '—']
+  ];
+}
 const STATS_KEY = 'luna-termo:stats';
 const STATE_KEY = 'luna-termo:state';
 function isPlainObject(v) {
@@ -678,7 +691,7 @@ function loadState(storage, today) {
 function saveState(storage, state) {
   try { storage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['TERMO_CONFIG', 'normalize', 'buildDictionary', 'dictionaryFor', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'TERMO_CONFIG', 'normalize', 'buildDictionary', 'dictionaryFor', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState'];
 </script>
 <script id="termo-ui">
 let storage;
@@ -810,11 +823,13 @@ document.getElementById('btn-help').addEventListener('click', () => { if (!helpM
 
 function commit(nextState) {
   const prevStatus = state.status;
+  const wasRecorded = state.recorded;
   const synced = syncStats(nextState, stats);
   state = synced.state;
   stats = synced.stats;
   saveState(storage, state);
   saveStats(storage, stats);
+  if (!wasRecorded && state.recorded) LunaHistory.add(historyEntry(state));
   render();
   if (prevStatus === 'playing' && (state.status === 'won' || state.status === 'lost')) openResultModal();
 }
@@ -926,7 +941,7 @@ function bootGame() {
   if (state.status !== 'playing') openResultModal();
   else if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'termo', records: () => recordRows(stats, today) });
 </script>
 </body>
 </html>

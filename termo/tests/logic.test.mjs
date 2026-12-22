@@ -170,3 +170,24 @@ test('acertar na última linha permitida resulta em won, não lost', () => {
   assert.equal(s.status, 'won');
   assert.equal(s.guesses.length, 6);
 });
+
+test('historyEntry: vitória, derrota e singular', () => {
+  const L = loadLogic();
+  const state = { ...L.newGameState(355), guesses: ['termo', 'mundo', 'livro', 'nunca'], status: 'won' };
+  assert.deepEqual(L.historyEntry(state), { id: 'dia-355', level: 'Padrão', result: 'Venceu', detail: '4 tentativas' });
+  assert.deepEqual(L.historyEntry({ ...state, guesses: ['termo'] }), { id: 'dia-355', level: 'Padrão', result: 'Venceu', detail: '1 tentativa' });
+  assert.deepEqual(L.historyEntry({ ...state, status: 'lost' }), { id: 'dia-355', level: 'Padrão', result: 'Perdeu', detail: '4 tentativas' });
+});
+
+test('recordRows: sem partidas e com estatística', () => {
+  const L = loadLogic();
+  assert.deepEqual(L.recordRows(L.emptyStats(), 10), [
+    ['Vitórias', '—'], ['Sequência atual', '0'], ['Maior sequência', '0'], ['Melhor resultado', '—']
+  ]);
+  const stats = { ...L.emptyStats(), played: 20, wins: 12, currentStreak: 4, maxStreak: 7, lastWinDay: 10, distribution: { 5: 8, 3: 4 } };
+  assert.deepEqual(L.recordRows(stats, 11), [
+    ['Vitórias', '12 de 20'], ['Sequência atual', '4'], ['Maior sequência', '7'], ['Melhor resultado', '3 tentativas']
+  ]);
+  assert.deepEqual(L.recordRows(stats, 12)[1], ['Sequência atual', '0']);
+  assert.deepEqual(L.recordRows({ ...stats, distribution: { 1: 1 } }, 11)[3], ['Melhor resultado', '1 tentativa']);
+});

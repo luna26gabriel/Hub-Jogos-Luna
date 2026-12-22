@@ -631,6 +631,17 @@ function syncStats(state, stats, config) {
   }
   return { state, stats };
 }
+function historyEntry(state) {
+  const n = state.errors;
+  return { level: 'Padrão', result: state.status === 'won' ? 'Venceu' : 'Perdeu', detail: n ? n + (n === 1 ? ' erro' : ' erros') : 'Sem erros' };
+}
+function recordRows(stats) {
+  return [
+    ['Vitórias', stats.played ? stats.wins + ' de ' + stats.played : '—'],
+    ['Sequência atual', String(stats.currentStreak)],
+    ['Maior sequência', String(stats.maxStreak)]
+  ];
+}
 const STATS_KEY = 'luna-forca:stats';
 const GAME_KEY = 'luna-forca:game';
 const RECENT_KEY = 'luna-forca:recent';
@@ -667,7 +678,7 @@ function pushRecent(storage, word, config) {
   const next = loadRecent(storage).concat(word).slice(-config.recentSize);
   try { storage.setItem(RECENT_KEY, JSON.stringify(next)); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['WORDS', 'FORCA_CONFIG', 'mulberry32', 'normalizeLetter', 'isGuessable', 'newGame', 'maskWord', 'isSolved', 'hiddenLetters', 'pickEntry', 'guessLetter', 'guessWord', 'canHint', 'useHint', 'canWatchAd', 'applyAdReward', 'giveUp', 'isFinal', 'emptyStats', 'recordResult', 'syncStats', 'loadStats', 'saveStats', 'loadGame', 'saveGame', 'loadRecent', 'pushRecent'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'WORDS', 'FORCA_CONFIG', 'mulberry32', 'normalizeLetter', 'isGuessable', 'newGame', 'maskWord', 'isSolved', 'hiddenLetters', 'pickEntry', 'guessLetter', 'guessWord', 'canHint', 'useHint', 'canWatchAd', 'applyAdReward', 'giveUp', 'isFinal', 'emptyStats', 'recordResult', 'syncStats', 'loadStats', 'saveStats', 'loadGame', 'saveGame', 'loadRecent', 'pushRecent'];
 </script>
 <script id="forca-ui">
 let storage;
@@ -732,11 +743,13 @@ const LETTERS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 function commit(next) {
   const prev = state.status;
+  const wasRecorded = state.recorded;
   const synced = syncStats(next, stats, cfg);
   state = synced.state;
   stats = synced.stats;
   saveGame(storage, state);
   saveStats(storage, stats);
+  if (!wasRecorded && state.recorded) LunaHistory.add(historyEntry(state));
   render();
   if (prev === 'playing' && state.status !== 'playing') openResultModal();
 }
@@ -861,7 +874,7 @@ function bootGame() {
   if (state.status !== 'playing') openResultModal();
   else if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'forca', records: () => recordRows(stats) });
 </script>
 </body>
 </html>

@@ -42,3 +42,13 @@ for (const g of THEMED) {
     for (const [, name] of gameCss.matchAll(/var\((--[\w-]+)/g)) assert.ok(themeVars.has(name) || localVars.has(name), name);
   });
 }
+
+const WITH_HISTORY = ['termo', 'forca'];
+
+for (const g of WITH_HISTORY) {
+  const html = readFileSync(path.join(root, g, 'index.html'), 'utf8');
+  test(`${g}: registra histórico e mostra recordes`, () => {
+    assert.match(html, new RegExp(`LunaStart\\.init\\(bootGame, \\{ game: '${g}', records: `));
+    assert.match(html, /LunaHistory\.add\(historyEntry\(/);
+  });
+}
