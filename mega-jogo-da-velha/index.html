@@ -181,7 +181,8 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 @supports (height: 100dvh) { #board { --board: max(216px, min(492px, calc(100vw - 8px), calc(100dvh - var(--fixed)))); } }
 @media (min-width: 992px) { #board { --fixed: 268px; } }
 .mini { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1px; padding: 1px; min-width: 0; min-height: 0; border: 2px solid var(--line); border-radius: 6px; }
-.mini.open { border-color: var(--gold); }
+/* 2px de borda + 1px de sombra: 3px de ouro sem mudar o tamanho do tabuleiro. */
+.mini.open { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 /* A última jogada quase sempre está num tabuleiro fora da vez: ela não esmaece. */
 .mini.dim .cell:not(.last) { opacity: .45; }
 .cell { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface); font-size: calc(var(--board) * .065); font-weight: 700; line-height: 1; cursor: pointer; }
@@ -640,32 +641,36 @@ function checkState(s) {
   if (s.target !== target) return null;
   return { cells, boards, target, turn, starter, status: 'playing', winner: null, line: null, moves, last };
 }
-function saveGame(storage, { state, players, level }) {
-  try { storage.setItem(GAME_KEY, JSON.stringify({ state, players, level })); } catch (e) { /* storage indisponível */ }
+// Distingue partidas, mesmo duas começadas no mesmo milissegundo: é o que impede contar a mesma duas vezes.
+function newMatchId(now, rng) {
+  return now.toString(36) + '-' + Math.floor(rng() * 4294967296).toString(36);
+}
+const isId = v => typeof v === 'string' && v !== '';
+function saveGame(storage, { state, players, level, id }) {
+  try { storage.setItem(GAME_KEY, JSON.stringify({ state, players, level, id })); } catch (e) { /* storage indisponível */ }
 }
 function loadGame(storage) {
   try {
     const saved = JSON.parse(storage.getItem(GAME_KEY));
     const state = saved && checkState(saved.state);
     if (state && (saved.players === 1 || saved.players === 2) && Object.hasOwn(LEVEL_NAMES, saved.level)) {
-      return { state, players: saved.players, level: saved.level };
+      const game = { state, players: saved.players, level: saved.level };
+      // Partidas salvas antes do id continuam valendo; quem retoma dá um a elas.
+      return isId(saved.id) ? { ...game, id: saved.id } : game;
     }
   } catch (e) { /* storage indisponível ou dado corrompido */ }
   return null;
 }
-// O storage em memória da interface não tem removeItem.
-function clearGame(storage) {
-  try { storage.setItem(GAME_KEY, 'null'); } catch (e) { /* storage indisponível */ }
-}
 // Chamada só com a partida terminada.
-function historyEntry(state, players, level) {
+function historyEntry(state, players, level, id) {
+  const base = id === undefined ? {} : { id };
   const detail = state.moves + ' jogadas';
   if (players === 2) {
     const result = state.winner ? 'Jogador ' + (state.winner === 'X' ? 1 : 2) + ' venceu' : 'Empate';
-    return { level: '2 jogadores', result, detail };
+    return { ...base, level: '2 jogadores', result, detail };
   }
   const result = state.winner === 'X' ? 'Venceu' : state.winner === 'O' ? 'Perdeu' : 'Empate';
-  return { level: LEVEL_NAMES[level], result, detail };
+  return { ...base, level: LEVEL_NAMES[level], result, detail };
 }
 function recordRows(stats) {
   return Object.keys(LEVEL_NAMES).map(l => {
@@ -794,7 +799,7 @@ function chooseMove(state, level, rng, config) {
   const moves = legalMoves(state);
   return level === 'medio' ? mediumMove(state, moves, rng) : pick(moves, rng);
 }
-const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'clearGame', 'historyEntry', 'recordRows', 'evaluate', 'chooseMove'];
+const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'newMatchId', 'historyEntry', 'recordRows', 'evaluate', 'chooseMove'];
 </script>
 <script id="mega-jogo-da-velha-ui">
 let storage;
@@ -831,6 +836,8 @@ const minis = Array.from({ length: 9 }, (_, b) => {
 
 const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
 const OUTSIDE_MSG = 'Jogue no tabuleiro destacado';
+const CLOSED_MSG = 'Jogue em um tabuleiro aberto';
+const GAME_NAME = 'mega-jogo-da-velha';
 const RESULT_DELAY_MS = 600;
 const TOAST_MS = 1500;
 
@@ -840,6 +847,7 @@ saveStats(storage, stats);
 let level = loadLevel(storage);
 let players = loadPlayers(storage);
 let state = null;
+let matchId = null;
 // Uma espera por vez: a jogada do computador ou a abertura do resultado.
 let timer = null;
 
@@ -878,20 +886,23 @@ bindRadios('levels', () => level, v => { level = v; saveLevel(storage, level); }
 function computerTurn() { return players === 1 && state.turn === 'O'; }
 
 // Põe uma partida na tela, nova ou retomada; a espera da anterior é cancelada.
-function show(next) {
+function show(next, id) {
   clearTimeout(timer);
   $('toast').replaceChildren();
   state = next;
+  matchId = id;
   $('levels-row').hidden = players === 2;
   render();
   scheduleComputer();
 }
 
+function save(next, id) { saveGame(storage, { state: next, players, level, id }); }
+
 // A nova partida substitui a salva já no começo, inclusive quem começa.
 function newGameUI(starter) {
-  const fresh = newGame(starter);
-  saveGame(storage, { state: fresh, players, level });
-  show(fresh);
+  const fresh = newGame(starter), id = newMatchId(Date.now(), Math.random);
+  save(fresh, id);
+  show(fresh, id);
 }
 
 function scheduleComputer() {
@@ -945,24 +956,31 @@ function apply(b, c) {
   state = next;
   render();
   if (state.status !== 'playing') { finish(); return; }
-  saveGame(storage, { state, players, level });
+  save(state, matchId);
   scheduleComputer();
 }
 
 function tap(b, c) {
   if (computerTurn()) return;
-  if (state.status === 'playing' && !legalBoards(state).includes(b)) showToast(OUTSIDE_MSG);
+  if (state.status === 'playing' && !legalBoards(state).includes(b)) showToast(state.target === null ? CLOSED_MSG : OUTSIDE_MSG);
   else apply(b, c);
 }
 
+// A mesma partida pode terminar em duas abas: só a primeira conta, achada pelo id no histórico.
 function finish() {
-  clearGame(storage);
-  if (players === 1) {
-    // Relê antes de somar: outra aba pode ter gravado.
-    stats = recordResult(loadStats(storage), level, state.winner);
-    saveStats(storage, stats);
+  const recorded = readHistory(storage, GAME_NAME).some(e => e.id === matchId);
+  // No lugar da encerrada fica a próxima, já com quem começa. A aba atrasada não apaga a que a outra guardou.
+  const replace = !recorded || loadGame(storage)?.id === matchId;
+  if (recorded) stats = loadStats(storage);
+  else {
+    if (players === 1) {
+      // Relê antes de somar: outra aba pode ter gravado.
+      stats = recordResult(loadStats(storage), level, state.winner);
+      saveStats(storage, stats);
+    }
+    LunaHistory.add(historyEntry(state, players, level, matchId));
   }
-  LunaHistory.add(historyEntry(state, players, level));
+  if (replace) save(newGame(nextStarter(state)), newMatchId(Date.now(), Math.random));
   later(() => openResultModal(true), RESULT_DELAY_MS);
 }
 
@@ -1001,7 +1019,7 @@ $('board').addEventListener('keydown', e => {
   const col = clamp((b % 3) * 3 + c % 3 + dc);
   cellEls[(Math.floor(row / 3) * 3 + Math.floor(col / 3)) * 9 + (row % 3) * 3 + col % 3].focus();
 });
-$('btn-stats').addEventListener('click', () => openResultModal(false));
+$('btn-stats').addEventListener('click', () => { stats = loadStats(storage); openResultModal(false); });
 $('btn-new').addEventListener('click', async () => { if (await confirmRestart()) newGameUI(nextStarter(state)); });
 
 // A partida salva volta com o seu modo e nível; sem ela, o X começa.
@@ -1013,7 +1031,9 @@ function bootGame() {
     saveLevel(storage, level);
     markRadios('players', String(players));
     markRadios('levels', level);
-    show(saved.state);
+    const id = saved.id || newMatchId(Date.now(), Math.random);
+    if (!saved.id) save(saved.state, id);
+    show(saved.state, id);
   } else newGameUI('X');
   if (firstVisit) helpModal.showModal();
 }

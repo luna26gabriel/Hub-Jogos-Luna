@@ -21,7 +21,7 @@ Coleção de mini-jogos que rodam no navegador.
 | `sudoku/` | Sudoku | 0.2.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `conecte-os-pontos/` | Conecte os Pontos | 0.2.0 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `jogo-da-velha/` | Jogo da Velha | 0.1.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.0 | 🟢 35 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.0 | 🟢 39 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 

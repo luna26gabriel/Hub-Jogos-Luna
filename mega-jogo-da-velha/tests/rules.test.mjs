@@ -6,7 +6,7 @@ import { loadLogic } from './load-logic.mjs';
 const {
   MEGA_CONFIG, LINES, mulberry32, newGame, play, legalBoards, legalMoves, nextStarter,
   emptyStats, recordResult, loadStats, saveStats, loadLevel, saveLevel, loadPlayers, savePlayers,
-  saveGame, loadGame, clearGame, historyEntry, recordRows
+  saveGame, loadGame, newMatchId, historyEntry, recordRows
 } = loadLogic();
 
 const GAME_KEY = 'luna-mega-jogo-da-velha:game';
@@ -173,9 +173,9 @@ test('storage que lança não quebra', () => {
   assert.equal(loadLevel(broken), 'facil'); assert.equal(loadPlayers(broken), 1);
   assert.equal(loadGame(broken), null);
   saveStats(broken, emptyStats()); saveLevel(broken, 'medio'); savePlayers(broken, 2);
-  saveGame(broken, { state: newGame('X'), players: 1, level: 'facil' }); clearGame(broken);
+  saveGame(broken, { state: newGame('X'), players: 1, level: 'facil' });
 });
-test('partida salva: grava, lê igual e apaga', () => {
+test('partida salva: grava e lê igual', () => {
   const st = memory();
   assert.equal(loadGame(st), null);
   const saves = [
@@ -193,8 +193,28 @@ test('partida salva: grava, lê igual e apaga', () => {
     assert.ok(GAME_KEY in st.data);
     assert.deepEqual(loadGame(st), save);
   }
-  clearGame(st);
-  assert.equal(loadGame(st), null);
+});
+test('partida salva: o id vai e volta', () => {
+  const st = memory();
+  const save = { state: newGame('O'), players: 1, level: 'medio', id: 'abc-123' };
+  saveGame(st, save);
+  assert.deepEqual(loadGame(st), save);
+});
+test('partida salva antiga, sem id ou com id inválido, continua aceita', () => {
+  const old = { state: newGame('X'), players: 2, level: 'facil' };
+  for (const id of [undefined, '', 7, null]) {
+    const loaded = loadGame(memory({ [GAME_KEY]: JSON.stringify({ ...old, id }) }));
+    assert.deepEqual(loaded, old, String(id));
+  }
+});
+test('id de partida muda mesmo no mesmo milissegundo', () => {
+  const rng = mulberry32(1);
+  const ids = Array.from({ length: 200 }, () => newMatchId(1000, rng));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every(id => typeof id === 'string' && id));
+});
+test('historyEntry leva o id da partida', () => {
+  assert.equal(historyEntry({ ...newGame('X'), status: 'draw', moves: 40 }, 2, 'facil', 'abc').id, 'abc');
 });
 test('partida salva corrompida ou impossível vira null', () => {
   const good = { state: playAll(newGame('X'), [[4, 2], [2, 4]]), players: 1, level: 'facil' };
