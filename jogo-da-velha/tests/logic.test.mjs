@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadLogic } from './load-logic.mjs';
 
 const {
@@ -143,4 +144,9 @@ test('historyEntry, 2 jogadores', () => {
 test('recordRows', () => {
   const stats = { ...emptyStats(), facil: { w: 3, d: 1, l: 2 } };
   assert.deepEqual(recordRows(stats), [['Fácil', '3 V · 1 E · 2 D'], ['Médio', '—'], ['Difícil', '—']]);
+});
+test('a pergunta de recomeço usa o modal do site, não o do navegador', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /window\.confirm/);
+  assert.match(html, /LunaConfirm\.ask\(/);
 });

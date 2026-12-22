@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { applyTheme, loadParts } from '../tools/apply-theme.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GAMES = [['termo', 'Palavra do Dia'], ['forca', 'Forca'], ['memoria', 'Jogo da Memória'], ['cobrinha', 'Jogo da Cobrinha'], ['caca-palavras', 'Caça-palavras'], ['sudoku', 'Sudoku'], ['conecte-os-pontos', 'Conecte os Pontos']];
+const GAMES = [['termo', 'Palavra do Dia'], ['forca', 'Forca'], ['memoria', 'Jogo da Memória'], ['cobrinha', 'Jogo da Cobrinha'], ['caca-palavras', 'Caça-palavras'], ['sudoku', 'Sudoku'], ['conecte-os-pontos', 'Conecte os Pontos'], ['jogo-da-velha', 'Jogo da Velha']];
 
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 const parts = loadParts(root);
@@ -23,8 +23,8 @@ test('HUB: título e cabeçalho', () => {
   assert.match(html, /<h1>Jogos<\/h1>/);
   assert.match(html, /data-theme-toggle/);
 });
-test('HUB: 7 cards na ordem, links relativos para jogos existentes', () => {
-  assert.equal(cards.length, 7);
+test('HUB: um card por jogo, na ordem, links relativos para jogos existentes', () => {
+  assert.equal(cards.length, GAMES.length);
   cards.forEach(([, href, body], i) => {
     const [folder, name] = GAMES[i];
     assert.equal(href, `${folder}/index.html`);

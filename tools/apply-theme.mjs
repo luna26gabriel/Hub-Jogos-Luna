@@ -14,7 +14,7 @@ const ROOT = path.join(path.dirname(SELF), '..');
 const FAMILY = 'Portal';
 // arquivo → peso (identificados pela tabela OS/2 de cada woff2; a família não tem nome interno)
 const FONTS = [['8117a33218787fa7-s.p.woff2', 400], ['b1fe131f39c57354-s.p.woff2', 500], ['adf4fb6ca97b7f48-s.p.woff2', 700]];
-const GAMES = ['termo', 'forca', 'memoria', 'cobrinha', 'caca-palavras', 'sudoku', 'conecte-os-pontos'];
+const GAMES = ['termo', 'forca', 'memoria', 'cobrinha', 'caca-palavras', 'sudoku', 'conecte-os-pontos', 'jogo-da-velha'];
 const PAGES = [...GAMES.map(g => g + '/index.html'), 'index.html'];
 const STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
