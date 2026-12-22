@@ -690,7 +690,14 @@ function loadLevel(storage) {
 function saveLevel(storage, level) {
   try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['THEMES', 'BLOCKLIST', 'CACA_CONFIG', 'DIRS', 'FOUND_COLORS', 'mulberry32', 'normalizeWord', 'formatTime', 'placementCells', 'lineCells', 'newGameState', 'selectCells', 'tick', 'pickWords', 'placeWords', 'countOccurrences', 'fillGrid', 'generatePuzzle', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
+const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+function historyEntry(state) {
+  return { level: LEVEL_NAMES[state.level], result: 'Venceu', detail: formatTime(state.elapsed) };
+}
+function recordRows(best) {
+  return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], best[l] === undefined ? '—' : formatTime(best[l])]);
+}
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'THEMES', 'BLOCKLIST', 'CACA_CONFIG', 'DIRS', 'FOUND_COLORS', 'mulberry32', 'normalizeWord', 'formatTime', 'placementCells', 'lineCells', 'newGameState', 'selectCells', 'tick', 'pickWords', 'placeWords', 'countOccurrences', 'fillGrid', 'generatePuzzle', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
 </script>
 <script id="caca-palavras-ui">
 let storage;
@@ -854,6 +861,7 @@ function finish() {
   const r = updateBest(best, state.level, state.elapsed);
   best = r.best; saveBest(storage, best);
   lastResult = { level: state.level, seconds: state.elapsed, count: state.placements.length, isNew: r.isNew };
+  LunaHistory.add(historyEntry(state));
   openResultModal(true);
 }
 function openResultModal(won) {
@@ -887,7 +895,7 @@ function bootGame() {
   newGameUI();
   if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'caca-palavras', records: () => recordRows(best) });
 </script>
 </body>
 </html>

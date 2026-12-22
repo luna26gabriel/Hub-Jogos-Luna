@@ -107,3 +107,13 @@ test('recordes, nível e formatTime', () => {
   const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.deepEqual(L.loadBest(boom), {}); assert.equal(L.loadLevel(boom), 'facil');
 });
+test('historyEntry: vitória, derrota e desafio', () => {
+  const won = { ...g(), status: 'won', elapsed: 750 };
+  assert.deepEqual(L.historyEntry(won, '1'), { id: '1', level: 'Fácil', result: 'Venceu', detail: '12:30' });
+  const lost = { ...g('challenge'), status: 'lost', elapsed: 750 };
+  assert.deepEqual(L.historyEntry(lost, '2'), { id: '2', level: 'Fácil · Desafio', result: 'Perdeu', detail: '12:30' });
+});
+test('recordRows: vazio e melhor tempo por nível', () => {
+  assert.deepEqual(L.recordRows({}), [['Fácil', '—'], ['Médio', '—'], ['Difícil', '—']]);
+  assert.deepEqual(L.recordRows({ dificil: 750 }), [['Fácil', '—'], ['Médio', '—'], ['Difícil', '12:30']]);
+});

@@ -602,7 +602,19 @@ function formatTime(seconds) {
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
   return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') : m + ':' + String(sec).padStart(2, '0');
 }
-const LOGIC_EXPORTS = ['MEMORIA_CONFIG', 'SYMBOLS', 'mulberry32', 'shuffle', 'makeDeck', 'newGame', 'flip', 'hideMismatch', 'elapsedSeconds', 'starsFor', 'winnerOf', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'formatTime'];
+const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+function bestText(b) {
+  return b ? b.moves + ' jogadas em ' + formatTime(b.seconds) : '—';
+}
+function historyEntry(r) {
+  const level = LEVEL_NAMES[r.level];
+  if (r.players === 1) return { level, result: 'Venceu', detail: r.moves + ' jogadas · ' + formatTime(r.seconds) };
+  return { level: level + ' · 2 jogadores', result: r.winner === 'draw' ? 'Empate' : 'Jogador ' + (r.winner + 1) + ' venceu', detail: r.scores[0] + ' × ' + r.scores[1] };
+}
+function recordRows(best) {
+  return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], bestText(best[l])]);
+}
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'MEMORIA_CONFIG', 'SYMBOLS', 'mulberry32', 'shuffle', 'makeDeck', 'newGame', 'flip', 'hideMismatch', 'elapsedSeconds', 'starsFor', 'winnerOf', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'formatTime'];
 </script>
 <script id="memoria-ui">
 let storage;
@@ -739,12 +751,8 @@ function finish() {
     best = r.best; lastResult.isNew = r.isNew;
     saveBest(storage, best);
   }
+  LunaHistory.add(historyEntry(lastResult));
   openResultModal(true);
-}
-
-function bestLine(l) {
-  const b = best[l];
-  return b ? b.moves + ' jogadas em ' + formatTime(b.seconds) : '—';
 }
 
 function openResultModal(won) {
@@ -759,7 +767,7 @@ function openResultModal(won) {
       content.appendChild(el('p', { class: 'stars', 'aria-label': n + ' de 3 estrelas', text: '⭐'.repeat(n) }));
       content.appendChild(el('p', { class: 'center', text: r.moves + ' jogadas em ' + formatTime(r.seconds) }));
       if (r.isNew) content.appendChild(el('p', { class: 'center' }, el('strong', { text: 'Novo recorde!' })));
-      content.appendChild(el('p', { class: 'center', text: 'Recorde do nível: ' + bestLine(r.level) }));
+      content.appendChild(el('p', { class: 'center', text: 'Recorde do nível: ' + bestText(best[r.level]) }));
     } else {
       content.appendChild(el('p', { class: 'center', text: 'Jogador 1: ' + r.scores[0] + ' pares — Jogador 2: ' + r.scores[1] + ' pares' }));
     }
@@ -770,7 +778,7 @@ function openResultModal(won) {
     $('result-title').textContent = 'Estatísticas';
     const ul = el('ul', { class: 'best-list' });
     for (const [l, name] of [['facil', 'Fácil'], ['medio', 'Médio'], ['dificil', 'Difícil']]) {
-      ul.appendChild(el('li', null, el('span', { text: name }), el('strong', { text: bestLine(l) })));
+      ul.appendChild(el('li', null, el('span', { text: name }), el('strong', { text: bestText(best[l]) })));
     }
     content.append(el('p', { class: 'center', text: 'Melhores partidas (1 jogador):' }), ul);
   }
@@ -798,7 +806,7 @@ function bootGame() {
   newGameUI();
   if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'memoria', records: () => recordRows(best) });
 </script>
 </body>
 </html>

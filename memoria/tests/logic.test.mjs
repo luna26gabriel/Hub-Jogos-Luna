@@ -71,3 +71,15 @@ test('recordes', () => {
   assert.equal(L.loadLevel(boom), 'facil'); assert.equal(L.loadPlayers(boom), 1);
 });
 test('formatTime', () => { assert.equal(L.formatTime(7), '0:07'); assert.equal(L.formatTime(750), '12:30'); assert.equal(L.formatTime(3723), '1:02:03'); });
+test('historyEntry: 1 jogador, 2 jogadores e empate', () => {
+  const solo = { level: 'medio', players: 1, moves: 14, seconds: 65, scores: [8, 0], winner: 0 };
+  assert.deepEqual(L.historyEntry(solo), { level: 'Médio', result: 'Venceu', detail: '14 jogadas · 1:05' });
+  const duo = { level: 'medio', players: 2, moves: 20, seconds: 90, scores: [5, 3], winner: 0 };
+  assert.deepEqual(L.historyEntry(duo), { level: 'Médio · 2 jogadores', result: 'Jogador 1 venceu', detail: '5 × 3' });
+  assert.deepEqual(L.historyEntry({ ...duo, level: 'facil', scores: [2, 4], winner: 1 }), { level: 'Fácil · 2 jogadores', result: 'Jogador 2 venceu', detail: '2 × 4' });
+  assert.deepEqual(L.historyEntry({ ...duo, level: 'dificil', scores: [6, 6], winner: 'draw' }), { level: 'Difícil · 2 jogadores', result: 'Empate', detail: '6 × 6' });
+});
+test('recordRows: vazio e com recorde', () => {
+  assert.deepEqual(L.recordRows({}), [['Fácil', '—'], ['Médio', '—'], ['Difícil', '—']]);
+  assert.deepEqual(L.recordRows({ medio: { moves: 14, seconds: 65 } }), [['Fácil', '—'], ['Médio', '14 jogadas em 1:05'], ['Difícil', '—']]);
+});

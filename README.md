@@ -13,13 +13,13 @@ Coleção de mini-jogos que rodam no navegador.
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
 | `index.html` | HUB (Jogos) | 0.1.0 | testes do HUB | ⚪ | 🟡 | ⚪ |
-| `termo/` | Palavra do Dia | 0.1.0 | 🟢 29 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
-| `forca/` | Forca | 0.1.0 | 🟢 16 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
-| `memoria/` | Jogo da Memória | 0.1.0 | 🟢 11 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `cobrinha/` | Jogo da Cobrinha | 0.1.0 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `caca-palavras/` | Caça-palavras | 0.1.0 | 🟢 12 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
-| `sudoku/` | Sudoku | 0.1.0 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `conecte-os-pontos/` | Conecte os Pontos | 0.1.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `termo/` | Palavra do Dia | 0.2.0 | 🟢 33 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
+| `forca/` | Forca | 0.2.0 | 🟢 20 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
+| `memoria/` | Jogo da Memória | 0.2.0 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `cobrinha/` | Jogo da Cobrinha | 0.2.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `caca-palavras/` | Caça-palavras | 0.2.0 | 🟢 14 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
+| `sudoku/` | Sudoku | 0.2.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `conecte-os-pontos/` | Conecte os Pontos | 0.2.0 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 
@@ -28,6 +28,8 @@ Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação �
 - **Publicidade**: desligada por enquanto (laterais, faixa do rodapé e anúncio recompensado escondidos; veja [Publicidade desligada](#publicidade-desligada) para religar). Fica 🟢 quando os blocos e o recompensado estiverem integrados ao GAM.
 - **Jogabilidade**: fica 🟢 depois de alguém jogar no desktop e no celular e aprovar.
 - **Conteúdo**: textos e listas que precisam de revisão humana (veja [Conteúdo a revisar](#conteúdo-a-revisar)).
+
+A tela inicial de cada jogo mostra os recordes e as últimas 10 partidas; os dois ficam no `localStorage` de cada navegador (não há servidor nem sincronização entre aparelhos).
 
 ## Testes
 

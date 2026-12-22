@@ -100,3 +100,11 @@ test('storage seguro', () => {
   assert.deepEqual(L.loadRecord(bad), { walls: 0, wrap: 0 });
   assert.equal(L.loadWrap(boom), false); assert.doesNotThrow(() => L.saveRecord(boom, { walls: 1, wrap: 0 }));
 });
+test('historyEntry: vitória e fim de jogo, com e sem paredes', () => {
+  assert.deepEqual(L.historyEntry({ score: 120, won: false, wrap: false }, '7'), { id: '7', level: 'Padrão', result: 'Fim de jogo', detail: '120 pontos · com paredes' });
+  assert.deepEqual(L.historyEntry({ score: 120, won: true, wrap: true }, '8'), { id: '8', level: 'Padrão', result: 'Venceu', detail: '120 pontos · sem paredes' });
+});
+test('recordRows: zero vira traço', () => {
+  assert.deepEqual(L.recordRows({ walls: 0, wrap: 0 }), [['Com paredes', '—'], ['Sem paredes', '—']]);
+  assert.deepEqual(L.recordRows({ walls: 120, wrap: 30 }), [['Com paredes', '120'], ['Sem paredes', '30']]);
+});

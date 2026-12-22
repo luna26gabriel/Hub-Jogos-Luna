@@ -81,3 +81,11 @@ test('recordes e nível', () => {
   const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
   assert.deepEqual(L.loadBest(boom), {}); assert.equal(L.loadLevel(boom), 'medio');
 });
+test('historyEntry: nível e tempo', () => {
+  assert.deepEqual(L.historyEntry({ ...fresh(), elapsed: 130 }), { level: 'Fácil', result: 'Venceu', detail: '2:10' });
+  assert.equal(L.historyEntry({ ...fresh(), level: 'dificil' }).level, 'Difícil');
+});
+test('recordRows: vazio e melhor tempo por nível', () => {
+  assert.deepEqual(L.recordRows({}), [['Fácil', '—'], ['Médio', '—'], ['Difícil', '—']]);
+  assert.deepEqual(L.recordRows({ facil: 0, medio: 130 }), [['Fácil', '0:00'], ['Médio', '2:10'], ['Difícil', '—']]);
+});

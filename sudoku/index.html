@@ -633,7 +633,7 @@ function removeNoteFromPeers(notes, i, v, cells) {
     }
   }
 }
-function pushHistory(state, cells) {
+function pushUndo(state, cells) {
   return state.history.concat({ cells });
 }
 function setValue(state, i, v, config) {
@@ -648,20 +648,20 @@ function setValue(state, i, v, config) {
     if (errors >= config.challengeMaxErrors) { status = 'lost'; event = 'lost'; }
   }
   if (values.every((x, k) => x === state.solution[k])) { status = 'won'; event = 'won'; }
-  return { state: { ...state, values, notes, errors, status, history: pushHistory(state, cells) }, event };
+  return { state: { ...state, values, notes, errors, status, history: pushUndo(state, cells) }, event };
 }
 function toggleNote(state, i, v) {
   if (state.status !== 'playing' || state.values[i] !== 0) return state;
   const notes = state.notes.slice();
   notes[i] ^= 1 << v;
-  return { ...state, notes, history: pushHistory(state, [{ i, value: 0, notes: state.notes[i] }]) };
+  return { ...state, notes, history: pushUndo(state, [{ i, value: 0, notes: state.notes[i] }]) };
 }
 function erase(state, i) {
   if (state.status !== 'playing' || isGiven(state, i) || state.hinted.includes(i)) return state;
   if (state.values[i] === 0 && state.notes[i] === 0) return state;
   const values = state.values.slice(), notes = state.notes.slice();
   values[i] = 0; notes[i] = 0;
-  return { ...state, values, notes, history: pushHistory(state, [{ i, value: state.values[i], notes: state.notes[i] }]) };
+  return { ...state, values, notes, history: pushUndo(state, [{ i, value: state.values[i], notes: state.notes[i] }]) };
 }
 function undo(state) {
   if (state.status !== 'playing' || !state.history.length) return state;
@@ -756,7 +756,14 @@ function loadLevel(storage) {
 function saveLevel(storage, level) {
   try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['SUDOKU_CONFIG', 'mulberry32', 'shuffle', 'PEERS', 'parseBoard', 'candidates', 'countSolutions', 'solve', 'generateSolution', 'generatePuzzle', 'newGameState', 'isGiven', 'setValue', 'toggleNote', 'erase', 'undo', 'hint', 'conflicts', 'digitCounts', 'tick', 'canWatchAd', 'applyAdReward', 'formatTime', 'updateBest', 'saveGame', 'loadGame', 'clearGame', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
+const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+function historyEntry(state, id) {
+  return { id, level: LEVEL_NAMES[state.level] + (state.mode === 'challenge' ? ' · Desafio' : ''), result: state.status === 'won' ? 'Venceu' : 'Perdeu', detail: formatTime(state.elapsed) };
+}
+function recordRows(best) {
+  return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], best[l] === undefined ? '—' : formatTime(best[l])]);
+}
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'SUDOKU_CONFIG', 'mulberry32', 'shuffle', 'PEERS', 'parseBoard', 'candidates', 'countSolutions', 'solve', 'generateSolution', 'generatePuzzle', 'newGameState', 'isGiven', 'setValue', 'toggleNote', 'erase', 'undo', 'hint', 'conflicts', 'digitCounts', 'tick', 'canWatchAd', 'applyAdReward', 'formatTime', 'updateBest', 'saveGame', 'loadGame', 'clearGame', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
 </script>
 <script id="sudoku-ui">
 let storage;
@@ -817,6 +824,7 @@ let state = null;
 let selected = null;
 let noteMode = false;
 let lastResult = null;
+let gameId = null; // vai junto na partida salva: retomada continua sendo o mesmo registro
 let saveTick = 0;
 const boardEl = $('board');
 
@@ -830,7 +838,8 @@ function confirmLoss() {
 function newGameUI() {
   $('gen').hidden = false;
   setTimeout(() => {
-    state = newGameState(level, challenge ? 'challenge' : 'normal', generatePuzzle(level, Math.random, cfg));
+    gameId = String(Date.now());
+    state = { ...newGameState(level, challenge ? 'challenge' : 'normal', generatePuzzle(level, Math.random, cfg)), gameId };
     selected = null; noteMode = false;
     persist();
     $('gen').hidden = true;
@@ -942,6 +951,7 @@ function finish() {
     best = r.best; saveBest(storage, best);
     lastResult = { won: true, level: state.level, seconds: state.elapsed, isNew: r.isNew };
   } else lastResult = { won: false };
+  LunaHistory.add(historyEntry(state, gameId));
   openResultModal(true);
 }
 function openResultModal(ended) {
@@ -990,11 +1000,11 @@ setInterval(() => {
 
 function bootGame() {
   const saved = loadGame(storage);
-  if (saved) { state = saved; level = saved.level; challenge = saved.mode === 'challenge'; render(); }
+  if (saved) { gameId = saved.gameId || String(Date.now()); state = { ...saved, gameId }; level = saved.level; challenge = saved.mode === 'challenge'; render(); }
   else newGameUI();
   if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'sudoku', records: () => recordRows(best) });
 </script>
 </body>
 </html>

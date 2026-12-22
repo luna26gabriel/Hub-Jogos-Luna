@@ -62,3 +62,14 @@ test('resetPaths depois da vitória não altera nada (tabuleiro não fica travad
   assert.equal(s.status, 'won');
   assert.equal(L.resetPaths(s), s);
 });
+test('historyEntry: perfeita ou só vencida', () => {
+  const s = { ...fresh(), elapsed: 48 };
+  assert.deepEqual(L.historyEntry(s, true), { level: 'Fácil', result: 'Perfeita', detail: '0:48' });
+  assert.deepEqual(L.historyEntry(s, false), { level: 'Fácil', result: 'Venceu', detail: '0:48' });
+});
+test('recordRows: vazio e com recordes', () => {
+  assert.deepEqual(L.recordRows({}, { solved: 0, perfect: 0 }),
+    [['Fácil', '—'], ['Médio', '—'], ['Difícil', '—'], ['Fases resolvidas', '0'], ['Fases perfeitas', '0']]);
+  assert.deepEqual(L.recordRows({ medio: 48 }, { solved: 5, perfect: 2 }),
+    [['Fácil', '—'], ['Médio', '0:48'], ['Difícil', '—'], ['Fases resolvidas', '5'], ['Fases perfeitas', '2']]);
+});

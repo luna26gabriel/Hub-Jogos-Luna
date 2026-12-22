@@ -672,7 +672,15 @@ function loadLevel(storage) {
 function saveLevel(storage, level) {
   try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['CONECTE_CONFIG', 'COLORS', 'mulberry32', 'formatTime', 'neighbors', 'isAdjacent', 'stepsBetween', 'serpentine', 'backbite', 'randomHamiltonianPath', 'splitPath', 'generatePuzzle', 'newGameState', 'dotColorAt', 'ownerAt', 'isComplete', 'startDrag', 'extendDrag', 'endDrag', 'coveredCount', 'connectedCount', 'resetPaths', 'isPerfect', 'tick', 'updateBest', 'recordWin', 'loadBest', 'saveBest', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel'];
+const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+function historyEntry(state, perfect) {
+  return { level: LEVEL_NAMES[state.level], result: perfect ? 'Perfeita' : 'Venceu', detail: formatTime(state.elapsed) };
+}
+function recordRows(best, stats) {
+  return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], best[l] === undefined ? '—' : formatTime(best[l])])
+    .concat([['Fases resolvidas', String(stats.solved)], ['Fases perfeitas', String(stats.perfect)]]);
+}
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'CONECTE_CONFIG', 'COLORS', 'mulberry32', 'formatTime', 'neighbors', 'isAdjacent', 'stepsBetween', 'serpentine', 'backbite', 'randomHamiltonianPath', 'splitPath', 'generatePuzzle', 'newGameState', 'dotColorAt', 'ownerAt', 'isComplete', 'startDrag', 'extendDrag', 'endDrag', 'coveredCount', 'connectedCount', 'resetPaths', 'isPerfect', 'tick', 'updateBest', 'recordWin', 'loadBest', 'saveBest', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel'];
 </script>
 <script id="conecte-os-pontos-ui">
 let storage;
@@ -831,6 +839,7 @@ function finish() {
   best = r.best; saveBest(storage, best);
   stats = recordWin(stats, perfect); saveStats(storage, stats);
   lastResult = { level: state.level, seconds: state.elapsed, isNew: r.isNew, perfect };
+  LunaHistory.add(historyEntry(state, perfect));
   openResultModal(true);
 }
 function openResultModal(won) {
@@ -869,7 +878,7 @@ function bootGame() {
   newGameUI();
   if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'conecte-os-pontos', records: () => recordRows(best, stats) });
 </script>
 </body>
 </html>

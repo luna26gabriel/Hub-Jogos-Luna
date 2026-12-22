@@ -600,7 +600,13 @@ function loadWrap(storage) {
 function saveWrap(storage, wrap) {
   try { storage.setItem(WRAP_KEY, String(!!wrap)); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['COBRINHA_CONFIG', 'mulberry32', 'OPPOSITE', 'placeFood', 'newGame', 'enqueueDirection', 'step', 'intervalFor', 'togglePause', 'pause', 'canWatchAd', 'applyAdReward', 'updateRecord', 'loadRecord', 'saveRecord', 'loadWrap', 'saveWrap'];
+function historyEntry(r, id) {
+  return { id, level: 'Padrão', result: r.won ? 'Venceu' : 'Fim de jogo', detail: r.score + ' pontos · ' + (r.wrap ? 'sem paredes' : 'com paredes') };
+}
+function recordRows(record) {
+  return [['Com paredes', record.walls ? String(record.walls) : '—'], ['Sem paredes', record.wrap ? String(record.wrap) : '—']];
+}
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'COBRINHA_CONFIG', 'mulberry32', 'OPPOSITE', 'placeFood', 'newGame', 'enqueueDirection', 'step', 'intervalFor', 'togglePause', 'pause', 'canWatchAd', 'applyAdReward', 'updateRecord', 'loadRecord', 'saveRecord', 'loadWrap', 'saveWrap'];
 </script>
 <script id="cobrinha-ui">
 let storage;
@@ -659,6 +665,7 @@ let wrapMode = loadWrap(storage);
 let state = newGame(cfg, Math.random, wrapMode);
 let timer = null;
 let lastResult = null;
+let gameId = null;
 const canvas = $('board');
 const ctx = canvas.getContext('2d');
 $('wrap').checked = wrapMode;
@@ -676,6 +683,7 @@ function setState(next) {
     record = r.record;
     saveRecord(storage, record);
     lastResult = { score: state.score, isNew: r.isNew, won: state.status === 'won', wrap: state.wrap };
+    LunaHistory.add(historyEntry(lastResult, gameId));
     render();
     openResultModal(true);
   } else render();
@@ -692,6 +700,7 @@ function startOrPause() {
   else setState(togglePause(state));
 }
 function newGameUI() {
+  gameId = String(Date.now());
   setState(newGame(cfg, Math.random, wrapMode));
 }
 
@@ -800,10 +809,11 @@ function openResultModal(ended) {
 $('btn-stats').addEventListener('click', () => { autoPause(); openResultModal((state.status === 'over' || state.status === 'won') && !!lastResult); });
 
 function bootGame() {
+  gameId = String(Date.now());
   render();
   if (firstVisit) helpModal.showModal();
 }
-LunaStart.init(bootGame);
+LunaStart.init(bootGame, { game: 'cobrinha', records: () => recordRows(record) });
 </script>
 </body>
 </html>

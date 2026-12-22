@@ -33,6 +33,13 @@ for (const g of THEMED) {
     assert.match(html, /<button[^>]*id="btn-online"[^>]*\bdisabled\b/);
     assert.match(html, /LunaStart\.init\(/);
   });
+  // Scripts clássicos dividem o escopo global: uma função do jogo com o mesmo nome sobrescreve a do código comum.
+  test(`${g}: nenhum nome do jogo sobrescreve o código comum`, () => {
+    const names = code => [...code.matchAll(/^(?:async )?(?:function|const|let|var|class)\s+([\w$]+)/gm)].map(m => m[1]);
+    const common = new Set(names(parts.themeJs.replace(/\r/g, '')));
+    const own = [...html.replace(/\r/g, '').matchAll(/<script id="(?!shared-theme)[^"]*">([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+    assert.deepEqual(names(own).filter(n => common.has(n)), []);
+  });
   test(`${g}: botão de tema`, () => assert.match(html, /data-theme-toggle/));
   test(`${g}: CSS do jogo só usa variáveis`, () => {
     assert.doesNotMatch(gameCss, /#[0-9a-fA-F]{3,8}\b|rgba?\(/);
@@ -43,9 +50,7 @@ for (const g of THEMED) {
   });
 }
 
-const WITH_HISTORY = ['termo', 'forca'];
-
-for (const g of WITH_HISTORY) {
+for (const g of THEMED) {
   const html = readFileSync(path.join(root, g, 'index.html'), 'utf8');
   test(`${g}: registra histórico e mostra recordes`, () => {
     assert.match(html, new RegExp(`LunaStart\\.init\\(bootGame, \\{ game: '${g}', records: `));
