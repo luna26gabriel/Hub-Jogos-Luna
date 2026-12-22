@@ -140,6 +140,7 @@ dialog.start-screen[open] > :last-child { margin-bottom: auto; }
 .history-list li { display: grid; grid-template-columns: 3.5em 6em minmax(0, 1fr); column-gap: 8px; padding: 4px 0; }
 .history-list li + li { border-top: 1px solid var(--line); }
 .history-list time, .history-list .h-detail { color: var(--muted); }
+.history-list time, .history-list .h-level { grid-row: 1 / span 2; }
 .history-list .h-detail { grid-column: 3; }
 
 .back-link { align-self: flex-start; color: var(--gold-strong); text-decoration: none; font-weight: 600; }
