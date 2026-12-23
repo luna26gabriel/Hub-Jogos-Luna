@@ -1,19 +1,31 @@
 # Jogos para o navegador
 
-Coleção de mini-jogos que rodam no navegador.
+Coleção de mini-jogos em português que rodam no navegador, sem instalar nada e sem internet.
+
+## Como jogar
+
+Abra o `index.html` da raiz e escolha um jogo. Cada jogo abre em uma tela inicial com:
+
+- **Jogar local**, que começa a partida. **Jogar online** aparece desativado ("Em breve").
+- **Recordes** e **Histórico** das últimas 10 partidas, em 1 coluna no celular e 2 no desktop.
+- O botão ☀/☾, que troca entre o modo claro e o escuro.
+
+O Jogo da Velha e o Mega Jogo da Velha são para 1 jogador (contra o computador, nos níveis Fácil, Médio e Difícil) ou 2 jogadores no mesmo aparelho.
 
 ## Estrutura
 
 - O `index.html` da raiz é o HUB (Jogos): lista todos os jogos; abra-o para acessar todos.
-- Uma pasta por jogo. Nenhum arquivo é compartilhado entre pastas.
+- Uma pasta por jogo, com os testes em `<pasta>/tests/`.
 - O entregável de cada jogo é `<pasta>/index.html`, um único arquivo que funciona sozinho, inclusive via `file://`.
+- `shared/` e `fonts/` guardam o tema, a tela inicial, o histórico e a fonte, que `tools/apply-theme.mjs` copia para dentro de cada jogo (veja [Tema](#tema-fonte-e-cor)).
+- `tests/` tem os testes do HUB, e `shared/tests/` os que valem para todos os jogos.
 
 ## Status dos jogos
 
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
-| `index.html` | HUB (Jogos) | 0.1.0 | testes do HUB | ⚪ | 🟡 | ⚪ |
-| `termo/` | Palavra do Dia | 0.3.0 | 🟢 58 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
+| `index.html` | HUB (Jogos) | 0.1.0 | 🟢 6 passando | ⚪ não se aplica | 🟡 pronto para revisão | ⚪ não se aplica |
+| `termo/` | Palavra do Dia | 0.3.0 | 🟢 58 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
 | `forca/` | Forca | 0.2.0 | 🟢 20 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
 | `memoria/` | Jogo da Memória | 0.2.0 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `cobrinha/` | Jogo da Cobrinha | 0.2.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
@@ -26,7 +38,7 @@ Coleção de mini-jogos que rodam no navegador.
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 
 - **Versão**: versão do jogo, no formato `maior.menor.correção`. Suba-a aqui a cada mudança publicada.
-- **Testes**: resultado de `node --test` para os testes de lógica da pasta (os testes não cobrem a interface).
+- **Testes**: resultado de `node --test` para os testes da pasta. Eles cobrem as regras; só a Palavra do Dia testa também parte da interface.
 - **Publicidade**: desligada por enquanto (laterais, faixa do rodapé e anúncio recompensado escondidos; veja [Publicidade desligada](#publicidade-desligada) para religar). Fica 🟢 quando os blocos e o recompensado estiverem integrados ao GAM.
 - **Jogabilidade**: fica 🟢 depois de alguém jogar no desktop e no celular e aprovar.
 - **Conteúdo**: textos e listas que precisam de revisão humana (veja [Conteúdo a revisar](#conteúdo-a-revisar)).
@@ -58,7 +70,7 @@ Para um jogo só: `node --test "<pasta>/tests/*.test.mjs"` (com as aspas). Regra
 
 As palavras da `forca/`, os temas do `caca-palavras/` e a lista de bloqueio (palavras ofensivas filtradas das letras aleatórias) foram escritos junto com o código e precisam de revisão humana antes de publicar.
 
-As respostas de 6 letras do `termo/` (`termo/tools/answers-6.txt`) são as palavras mais frequentes, filtradas por um assistente de IA; também precisam de revisão humana antes de publicar.
+As 855 respostas de 6 letras do `termo/` (`termo/tools/answers-6.txt`) são as palavras mais frequentes, filtradas por um assistente de IA. As mais duvidosas já foram revisadas por uma pessoa; falta a leitura da lista inteira.
 
 ## Listas de palavras
 
@@ -70,7 +82,7 @@ node termo/tools/build-words.mjs
 
 ### Listas de respostas (`termo/tools/answers.txt` e `termo/tools/answers-6.txt`)
 
-Depois do lançamento, **nunca apague nem reordene linhas** de `answers.txt` nem de `answers-6.txt`: a palavra de cada dia é a linha `(dias desde 2026-01-01) mod total`, então qualquer remoção ou troca de ordem muda a palavra de todos os dias seguintes. Para retirar uma palavra, substitua-a **na mesma linha** por outra palavra válida (presente na lista de válidas do mesmo tamanho) e rode `node termo/tools/build-words.mjs`.
+Depois do lançamento, **nunca apague nem reordene linhas** de `answers.txt` nem de `answers-6.txt`: a palavra de cada dia sai da posição `(dias desde 2026-01-01 + deslocamento do tipo) mod total` (os deslocamentos estão em `MODES`, no `termo/index.html`), então qualquer remoção ou troca de ordem muda a palavra de todos os dias seguintes. Para retirar uma palavra, substitua-a **na mesma linha** por outra palavra válida (presente na lista de válidas do mesmo tamanho) e rode `node termo/tools/build-words.mjs`.
 
 `--regen-answers` embaralha tudo e por isso recusa rodar quando algum desses arquivos já existe; só use `--regen-answers --force` antes do lançamento.
 
@@ -86,7 +98,7 @@ O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport 
 
 ## Tema (fonte e cor)
 
-Todos os jogos usam o mesmo visual: preto no modo escuro, branco no claro, com detalhes dourados. O modo segue o sistema na primeira visita e o botão ☀/☾ do cabeçalho troca e salva a escolha. As cores são variáveis CSS (`--bg`, `--gold`, `--text` etc.) definidas em `shared/theme.css`, uma vez para o claro (`:root`) e uma para o escuro (`:root[data-theme="dark"]`); o CSS dos jogos só usa `var(--…)`. A fonte do portal está em `fonts/` (woff2, família "Portal", pesos 400/500/700).
+Todos os jogos usam o mesmo visual: preto no modo escuro, branco no claro, com detalhes dourados. O modo segue o sistema na primeira visita e o botão ☀/☾ do cabeçalho troca e salva a escolha. As cores são variáveis CSS (`--bg`, `--gold`, `--text` etc.) definidas em `shared/theme.css`, uma vez para o claro (`:root`) e uma para o escuro (`:root[data-theme="dark"]`); o CSS dos jogos só usa `var(--…)`. A fonte está em `fonts/` (woff2, família "Portal", pesos 400/500/700).
 
 Como cada jogo precisa continuar sendo um arquivo único, a fonte, `shared/theme.css` e `shared/theme.js` são embutidos em cada `index.html`. Depois de editar qualquer um deles (ou as constantes de `tools/apply-theme.mjs`), rode:
 
