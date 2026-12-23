@@ -145,7 +145,6 @@ começo
 casual
 charme
 chumbo
-trauma
 prazer
 sangue
 quinta
@@ -299,7 +298,6 @@ risada
 tática
 vulgar
 bienal
-bêbado
 motivo
 dormir
 rodapé
