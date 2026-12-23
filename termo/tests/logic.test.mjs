@@ -340,3 +340,10 @@ test('recordRows: uma linha por tipo', () => {
   ]);
   assert.deepEqual(L.recordRows(byId, 12)[0], ['Padrão', '12 de 20 · sequência 0']);
 });
+
+test('seletor de tipo no HTML: quatro opções na ordem', () => {
+  const group = html.match(/<div class="levels" id="modes" role="radiogroup" aria-label="Tipo de jogo">([\s\S]*?)<\/div>/);
+  assert.ok(group, 'sem #modes');
+  const radios = [...group[1].matchAll(/<button[^>]*role="radio"[^>]*data-level="(\w+)"[^>]*>([^<]+)<\/button>/g)];
+  assert.deepEqual(radios.map(m => [m[1], m[2]]), L.MODE_IDS.map(id => [id, L.MODES[id].label]));
+});
