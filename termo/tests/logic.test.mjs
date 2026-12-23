@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadLogic } from './load-logic.mjs';
 
 test('termo-logic carrega e expõe TERMO_CONFIG', () => {
@@ -171,23 +172,171 @@ test('acertar na última linha permitida resulta em won, não lost', () => {
   assert.equal(s.guesses.length, 6);
 });
 
-test('historyEntry: vitória, derrota e singular', () => {
-  const L = loadLogic();
-  const state = { ...L.newGameState(355), guesses: ['termo', 'mundo', 'livro', 'nunca'], status: 'won' };
-  assert.deepEqual(L.historyEntry(state), { id: 'dia-355', level: 'Padrão', result: 'Venceu', detail: '4 tentativas' });
-  assert.deepEqual(L.historyEntry({ ...state, guesses: ['termo'] }), { id: 'dia-355', level: 'Padrão', result: 'Venceu', detail: '1 tentativa' });
-  assert.deepEqual(L.historyEntry({ ...state, status: 'lost' }), { id: 'dia-355', level: 'Padrão', result: 'Perdeu', detail: '4 tentativas' });
+// Listas reais do jogo, tiradas do bloco termo-words.
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const words = new Function(html.match(/<script id="termo-words">([\s\S]*?)<\/script>/)[1] + ';return { 5: ANSWERS, 6: ANSWERS6 };')();
+
+const memStorage = (mem = {}) => ({ mem, getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } });
+const POOL = ['termo', 'mundo', 'livro', 'nunca', 'tempo', 'coisa', 'mesmo', 'saúde', 'louça', 'carta', 'ponte', 'festa', 'ligar'];
+const play = (id, guesses, answers) => {
+  const dict = L.dictionaryFor(POOL, answers);
+  let s = L.newGameState(7);
+  for (const w of guesses) {
+    const r = L.submitGuess(s, w, dict, answers, L.configFor(id));
+    assert.equal(r.error, null, w);
+    s = r.state;
+  }
+  return s;
+};
+
+describe('tipos de jogo', () => {
+  test('tabela MODES e configFor', () => {
+    assert.deepEqual(L.MODE_IDS, ['padrao', 'seis', 'duplo', 'quarteto']);
+    assert.deepEqual(L.MODES, {
+      padrao: { label: 'Padrão', letters: 5, words: 1, attempts: 6, offsets: [0] },
+      seis: { label: '6 letras', letters: 6, words: 1, attempts: 6, offsets: [0] },
+      duplo: { label: 'Duplo', letters: 5, words: 2, attempts: 7, offsets: [124, 249] },
+      quarteto: { label: 'Quarteto', letters: 5, words: 4, attempts: 9, offsets: [373, 497, 621, 745] }
+    });
+    assert.deepEqual(L.configFor('padrao'), { ...L.TERMO_CONFIG, words: 1 });
+    assert.deepEqual(L.configFor('quarteto'), { ...L.TERMO_CONFIG, maxAttempts: 9, words: 4 });
+    assert.equal(L.configFor('seis').wordLength, 6);
+  });
+
+  test('palavras do dia 0 a 2000: Padrão igual ao de hoje, sem repetição entre os tipos de 5 letras', () => {
+    for (let d = 0; d <= 2000; d++) {
+      const padrao = L.answersForDay('padrao', d, words);
+      assert.deepEqual(padrao, [L.answerForDay(words[5], d)]);
+      const all = [...padrao, ...L.answersForDay('duplo', d, words), ...L.answersForDay('quarteto', d, words)];
+      assert.equal(all.length, 7);
+      assert.equal(new Set(all.map(L.normalize)).size, 7, 'dia ' + d + ': ' + all.join(' '));
+      assert.deepEqual(L.answersForDay('seis', d, words), [L.answerForDay(words[6], d)]);
+    }
+  });
+
+  test('dictionaryFor com várias respostas: cada uma na sua grafia', () => {
+    const d = L.dictionaryFor(['louca', 'louça', 'saude', 'saúde'], ['louça', 'saúde']);
+    assert.equal(d.get('louca'), 'louça');
+    assert.equal(d.get('saude'), 'saúde');
+  });
+
+  test('solvedAt e solvedCount ignoram acentos', () => {
+    assert.equal(L.solvedAt(['termo', 'saude'], 'saúde'), 1);
+    assert.equal(L.solvedAt(['termo'], 'saúde'), -1);
+    assert.equal(L.solvedCount(['saude', 'termo'], ['saúde', 'mundo', 'termo']), 2);
+    assert.equal(L.solvedCount(['saude'], 'saúde'), 1);
+  });
+
+  test('Duplo: só ganha com as duas', () => {
+    const answers = ['saúde', 'louça'];
+    assert.equal(play('duplo', ['saude'], answers).status, 'playing');
+    assert.equal(play('duplo', ['saude', 'louca'], answers).status, 'won');
+    const filler = ['termo', 'mundo', 'livro', 'nunca', 'tempo'];
+    assert.equal(play('duplo', ['saude', ...filler, 'louca'], answers).status, 'won');
+    const lost = play('duplo', ['saude', ...filler, 'coisa'], answers);
+    assert.equal(lost.status, 'lost');
+    assert.equal(lost.solved, 1);
+  });
+
+  test('Quarteto: só ganha com as quatro, em até 9 tentativas', () => {
+    const answers = ['saúde', 'louça', 'carta', 'ponte'];
+    const filler = ['termo', 'mundo', 'livro', 'nunca', 'tempo'];
+    assert.equal(play('quarteto', ['saude'], answers).status, 'playing');
+    assert.equal(play('quarteto', ['saude', 'louca', 'carta', 'ponte'], answers).status, 'won');
+    assert.equal(play('quarteto', [...filler, 'saude', 'louca', 'carta', 'ponte'], answers).status, 'won');
+    const lost = play('quarteto', [...filler, 'coisa', 'saude', 'louca', 'carta'], answers);
+    assert.equal(lost.status, 'lost');
+    assert.equal(lost.guesses.length, 9);
+    assert.equal(lost.solved, 3);
+  });
+
+  test('uma resposta: estado salvo sem campos novos', () => {
+    assert.deepEqual(Object.keys(play('padrao', ['termo'], ['saúde'])), Object.keys(L.newGameState(7)));
+  });
+
+  test('6 letras: palpite de 5 é curto e a mensagem acompanha o tipo', () => {
+    const cfg = L.configFor('seis');
+    const r = L.submitGuess(L.newGameState(0), 'termo', L.buildDictionary(['termo', 'cabelo']), 'cabelo', cfg);
+    assert.equal(r.error, 'short');
+    assert.equal(L.errorMessage(r.error, cfg), 'Só palavras com 6 letras');
+    assert.equal(L.errorMessage('short', L.TERMO_CONFIG), 'Só palavras com 5 letras');
+    assert.equal(L.errorMessage('unknown', cfg), 'Palavra não aceita');
+    assert.equal(L.errorMessage('over', cfg), undefined);
+  });
+
+  test('keyboardStatesFor: um estado por tabuleiro, até o acerto dele', () => {
+    const k = L.keyboardStatesFor(['termo', 'mundo'], ['termo', 'mundo']);
+    assert.deepEqual(k.t, ['correct', 'absent']);
+    assert.deepEqual(k.u, [null, 'correct']); // 'mundo' veio depois do acerto do 1º tabuleiro
+    assert.deepEqual(k.o, ['correct', 'correct']);
+    assert.deepEqual(L.keyboardStatesFor(['termo'], 'termo').t, ['correct']);
+    assert.deepEqual(L.keyboardStatesFor([], ['termo', 'mundo']), {});
+  });
+
+  test('chaves por tipo; salvar um não toca nos outros', () => {
+    assert.equal(L.stateKey('padrao'), 'luna-termo:state');
+    assert.equal(L.statsKey('padrao'), 'luna-termo:stats');
+    assert.equal(L.stateKey('duplo'), 'luna-termo:state-duplo');
+    assert.equal(L.statsKey('duplo'), 'luna-termo:stats-duplo');
+    const st = memStorage();
+    const padrao = { ...L.newGameState(3), guesses: ['termo'] };
+    const duplo = { ...L.newGameState(3), guesses: ['mundo'], solved: 1 };
+    L.saveState(st, padrao);
+    L.saveStats(st, L.recordResult(L.emptyStats(), 3, 2));
+    L.saveState(st, duplo, 'duplo');
+    L.saveStats(st, L.recordResult(L.emptyStats(), 3, null), 'duplo');
+    assert.deepEqual(Object.keys(st.mem).sort(), ['luna-termo:state', 'luna-termo:state-duplo', 'luna-termo:stats', 'luna-termo:stats-duplo']);
+    assert.deepEqual(L.loadState(st, 3), padrao);
+    assert.deepEqual(L.loadState(st, 3, 'duplo'), duplo);
+    assert.deepEqual(L.loadState(st, 3, 'quarteto'), L.newGameState(3));
+    assert.equal(L.loadStats(st).wins, 1);
+    assert.equal(L.loadStats(st, 'duplo').wins, 0);
+    assert.deepEqual(L.loadStats(st, 'seis'), L.emptyStats());
+  });
+
+  test('loadState descarta palpites que não cabem no tipo', () => {
+    const load = (guesses, id) => L.loadState({ getItem: () => JSON.stringify({ day: 3, guesses, status: 'playing' }) }, 3, id);
+    assert.deepEqual(load(['termo'], 'seis'), L.newGameState(3));
+    assert.deepEqual(load(['cabelo'], 'seis').guesses, ['cabelo']);
+    assert.deepEqual(load(['cabelo'], 'padrao'), L.newGameState(3));
+    assert.deepEqual(load(['termo', 5], 'duplo'), L.newGameState(3));
+    assert.deepEqual(load([null], 'padrao'), L.newGameState(3));
+    assert.deepEqual(load(['saúde']).guesses, ['saúde']);
+  });
+
+  test('loadMode/saveMode', () => {
+    const st = memStorage();
+    assert.equal(L.loadMode(st), 'padrao');
+    L.saveMode(st, 'quarteto');
+    assert.equal(st.mem['luna-termo:mode'], 'quarteto');
+    assert.equal(L.loadMode(st), 'quarteto');
+    st.mem['luna-termo:mode'] = 'octeto';
+    assert.equal(L.loadMode(st), 'padrao');
+    assert.equal(L.loadMode(null), 'padrao');
+    assert.doesNotThrow(() => L.saveMode(null, 'duplo'));
+  });
 });
 
-test('recordRows: sem partidas e com estatística', () => {
-  const L = loadLogic();
-  assert.deepEqual(L.recordRows(L.emptyStats(), 10), [
-    ['Vitórias', '—'], ['Sequência atual', '0'], ['Maior sequência', '0'], ['Melhor resultado', '—']
+test('historyEntry: vitória, derrota e singular', () => {
+  const state = { ...L.newGameState(355), guesses: ['termo', 'mundo', 'livro', 'nunca'], status: 'won' };
+  assert.deepEqual(L.historyEntry(state, 'padrao'), { id: 'dia-355', level: 'Padrão', result: 'Venceu', detail: '4 tentativas' });
+  assert.deepEqual(L.historyEntry({ ...state, guesses: ['termo'] }, 'padrao'), { id: 'dia-355', level: 'Padrão', result: 'Venceu', detail: '1 tentativa' });
+  assert.deepEqual(L.historyEntry({ ...state, status: 'lost' }, 'padrao'), { id: 'dia-355', level: 'Padrão', result: 'Perdeu', detail: '4 tentativas' });
+  assert.deepEqual(L.historyEntry({ ...state, status: 'lost' }, 'seis'), { id: 'dia-seis-355', level: '6 letras', result: 'Perdeu', detail: '4 tentativas' });
+});
+
+test('historyEntry: Duplo e Quarteto', () => {
+  const eight = { ...L.newGameState(355), guesses: Array(8).fill('termo'), status: 'won', solved: 4 };
+  assert.deepEqual(L.historyEntry(eight, 'quarteto'), { id: 'dia-quarteto-355', level: 'Quarteto', result: 'Venceu', detail: '8 tentativas' });
+  assert.deepEqual(L.historyEntry({ ...eight, status: 'lost', solved: 3 }, 'quarteto'), { id: 'dia-quarteto-355', level: 'Quarteto', result: 'Perdeu', detail: '3 de 4 palavras' });
+  assert.deepEqual(L.historyEntry({ ...eight, status: 'lost', solved: 0 }, 'duplo'), { id: 'dia-duplo-355', level: 'Duplo', result: 'Perdeu', detail: '0 de 2 palavras' });
+});
+
+test('recordRows: uma linha por tipo', () => {
+  const stats = { ...L.emptyStats(), played: 20, wins: 12, currentStreak: 4, maxStreak: 7, lastWinDay: 10 };
+  const byId = { padrao: stats, seis: L.emptyStats(), quarteto: { ...stats, played: 1, wins: 1, currentStreak: 1 } };
+  assert.deepEqual(L.recordRows(byId, 11), [
+    ['Padrão', '12 de 20 · sequência 4'], ['6 letras', '—'], ['Duplo', '—'], ['Quarteto', '1 de 1 · sequência 1']
   ]);
-  const stats = { ...L.emptyStats(), played: 20, wins: 12, currentStreak: 4, maxStreak: 7, lastWinDay: 10, distribution: { 5: 8, 3: 4 } };
-  assert.deepEqual(L.recordRows(stats, 11), [
-    ['Vitórias', '12 de 20'], ['Sequência atual', '4'], ['Maior sequência', '7'], ['Melhor resultado', '3 tentativas']
-  ]);
-  assert.deepEqual(L.recordRows(stats, 12)[1], ['Sequência atual', '0']);
-  assert.deepEqual(L.recordRows({ ...stats, distribution: { 1: 1 } }, 11)[3], ['Melhor resultado', '1 tentativa']);
+  assert.deepEqual(L.recordRows(byId, 12)[0], ['Padrão', '12 de 20 · sequência 0']);
 });
