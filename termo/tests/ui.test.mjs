@@ -39,7 +39,7 @@ function memory(data = {}) {
 
 // Abre o jogo. `start: false` para antes de "Jogar local".
 function open({ store = memory(), now = new Date(2026, 11, 23, 12), start = true } = {}) {
-  const page = { store, now, reloads: 0, history: [] };
+  const page = { store, now, reloads: 0, rulesAsked: 0, history: [] };
   const ids = {}, gameEl = new El(), doc = new El(), win = new El();
   const byId = id => (ids[id] ||= new El());
   byId('modes').children = ['padrao', 'seis', 'duplo', 'quarteto'].map(level => Object.assign(new El(), { dataset: { level } }));
@@ -56,6 +56,7 @@ function open({ store = memory(), now = new Date(2026, 11, 23, 12), start = true
     window: win, document: doc, Date: FakeDate, setTimeout: () => 0, setInterval: () => 0, clearInterval() {},
     location: { reload: () => { page.reloads++; } },
     LunaStart: { init: boot => { if (start) boot(); } },
+    LunaRules: { auto: () => { page.rulesAsked++; byId('help-modal').showModal(); } },
     LunaHistory: { add: entry => page.history.push(entry) },
   });
   code.runInContext(context);
@@ -74,7 +75,6 @@ function open({ store = memory(), now = new Date(2026, 11, 23, 12), start = true
   // Palavras aceitas que não respondem nenhum desafio do dia.
   page.fillers = () => page.run(`(()=>{const a=new Set(MODE_IDS.flatMap(m=>answersForDay(m,today,answerLists)).map(normalize));return validLists[config.wordLength].filter(w=>!a.has(normalize(w))).slice(0,9)})()`);
   page.boards = () => byId('boards').children.map(b => b.children.map(r => r.textContent));
-  page.helpOpen = () => byId('help-modal').open;
   return page;
 }
 
@@ -123,11 +123,14 @@ test('virada do dia recarrega: ao digitar, ao voltar o foco e ao trocar de tipo'
   }
 });
 
-test('ajuda só abre sem estatísticas em nenhum tipo', () => {
-  assert.equal(open().helpOpen(), true);
-  for (const key of ['luna-termo:stats', 'luna-termo:stats-seis', 'luna-termo:stats-duplo', 'luna-termo:stats-quarteto']) {
-    assert.equal(open({ store: memory({ [key]: '{}' }) }).helpOpen(), false, key);
-  }
+test('regras: pedidas ao começar com partida em andamento, não com a do dia já terminada', () => {
+  const page = open();
+  assert.equal(page.rulesAsked, 1);
+  page.esc();
+  page.word(page.run('answers')[0]);
+  const again = open({ store: page.store });
+  assert.equal(again.rulesAsked, 0);
+  assert.equal(again.el('result-modal').open, true);
 });
 
 test('outra aba no mesmo tipo: relê a partida sem contar de novo', () => {
@@ -174,7 +177,8 @@ test('storage que lê mas não grava: a visita fica na memória', () => {
   const real = memory({ 'luna-termo:stats': JSON.stringify({ played: 3, wins: 3, distribution: { 2: 3 } }) });
   real.setItem = () => { throw new Error('cheio'); };
   const page = open({ store: real });
-  assert.equal(page.helpOpen(), false, 'o que já estava salvo continua legível');
+  page.esc();
+  assert.equal(page.run('stats.played'), 3, 'o que já estava salvo continua legível');
   page.word(page.run('answers')[0]);
   assert.equal(page.run('stats.played'), 4);
   assert.match(page.el('stats-grid').textContent, /^4Jogos/);

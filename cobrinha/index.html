@@ -79,11 +79,30 @@ header button:hover { background: var(--surface-2); }
 .levels { display: flex; gap: 4px; }
 .levels button[aria-checked="true"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 
-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100% - 24px); background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
 dialog::backdrop { background: var(--backdrop); }
 .modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+@supports (height: 100dvh) { .modal-body { max-height: calc(100dvh - 24px); } }
 .modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--text); font-size: 18px; cursor: pointer; border-radius: 6px; }
 .modal-close:hover { background: var(--surface-2); }
+
+/* Regras: mesmo tamanho em todos os jogos. Título e botão Iniciar ficam fixos; só o texto rola.
+   A altura usa % (área visível): 100vh, no celular, conta também o que está atrás da barra do navegador. */
+dialog.rules-modal { width: min(440px, calc(100% - 24px)); max-width: none; height: min(600px, calc(100% - 24px)); max-height: none; overflow: hidden; }
+dialog.rules-modal[open] { display: flex; flex-direction: column; }
+.rules-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 20px; border-bottom: 3px solid var(--gold); }
+.rules-head h2 { margin: 0; min-width: 0; font-size: 20px; line-height: 1.2; }
+.rules-head .modal-close { position: static; flex: none; width: 44px; height: 44px; }
+.rules-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; font-size: 15px; line-height: 1.45; overflow-wrap: break-word; }
+.rules-body:focus-visible { outline-offset: -2px; }
+.rules-body h3 { margin: 18px 0 8px; font-size: 16px; color: var(--gold-strong); }
+.rules-body h3:first-child { margin-top: 0; }
+.rules-body p, .rules-body ul { margin: 0 0 10px; }
+.rules-body ul { padding-left: 20px; }
+.rules-body li { margin-bottom: 6px; }
+.rules-body > :last-child { margin-bottom: 0; }
+.rules-foot { flex: none; padding: 10px 20px; border-top: 1px solid var(--line); }
+.rules-foot .btn-main { width: 100%; min-height: 44px; font-size: 16px; }
 .toast-msg { background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
 
 .ad { background: var(--surface-2); color: var(--muted); }
@@ -152,7 +171,6 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .scorebar { display: flex; gap: 12px; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 8px; flex-wrap: wrap; }
 #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
-.modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
 .modal-body h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
 .modal-body p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
 .modal-body .center { text-align: center; }
@@ -234,6 +252,20 @@ function writeHistory(storage, game, list) {
 function formatDay(ms) {
   const d = new Date(ms);
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+// Regras: abrem sozinhas ao começar o jogo; fechadas, só voltam a abrir sozinhas depois deste prazo.
+const RULES_DAYS = 30;
+function rulesKey(game) { return 'luna-' + game + ':rules-closed'; }
+function rulesDue(storage, game, now) {
+  let closed = null;
+  try { closed = storage.getItem(rulesKey(game)); } catch (e) { /* storage bloqueado: mostra */ }
+  const age = closed ? now - Number(closed) : NaN;
+  // Data inválida ou no futuro (relógio do aparelho mudou) não pode esconder as regras para sempre.
+  return !(age >= 0 && age < RULES_DAYS * 86400000);
+}
+function saveRulesClosed(storage, game, now) {
+  try { storage.setItem(rulesKey(game), String(now)); } catch (e) { /* storage bloqueado: abre de novo na próxima visita */ }
 }
 
 if (typeof document !== 'undefined') {
@@ -366,6 +398,31 @@ if (typeof document !== 'undefined') {
       },
     };
 
+    // Modal de regras (#help-modal): mesmo comportamento em todos os jogos.
+    window.LunaRules = {
+      open() {
+        const dlg = document.getElementById('help-modal');
+        if (dlg.open) return;
+        dlg.showModal();
+        const body = dlg.querySelector('.rules-body');
+        body.scrollTop = 0;
+        body.focus(); // as setas rolam o texto, e um Enter segurado não fecha sem querer
+      },
+      // Ao começar o jogo: abre se não foi fechado no último mês.
+      auto() { if (rulesDue(storage, game, Date.now())) this.open(); },
+    };
+    function bindRules() {
+      const dlg = document.getElementById('help-modal');
+      if (!dlg) return;
+      const save = () => saveRulesClosed(storage, game, Date.now());
+      // Grava já no clique: o evento close chega depois, e quem sai da página logo em seguida o perderia.
+      const close = () => { save(); dlg.close(); };
+      for (const btn of dlg.querySelectorAll('[data-close]')) btn.addEventListener('click', close);
+      dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+      dlg.addEventListener('cancel', save); // Esc e o "voltar" do Android
+      document.getElementById('btn-help').addEventListener('click', () => window.LunaRules.open());
+    }
+
     // Modal de confirmação no estilo do site (no lugar do confirm do navegador).
     // Aberto, ele conta como dialog[open]: os jogos que param o tempo com modal aberto param aqui também.
     let confirmDlg = null, pending = null; // pending: { resolve, from } da pergunta em aberto
@@ -427,6 +484,7 @@ if (typeof document !== 'undefined') {
           askLeave(link);
         });
       }
+      bindRules();
       paint();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
@@ -484,17 +542,31 @@ if (typeof document !== 'undefined') {
   <div id="result-content"></div>
   <div id="result-actions" class="modal-actions"></div>
 </div></dialog>
-<dialog id="help-modal"><div class="modal-body">
-  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
-  <h2>Como jogar</h2>
-  <p>Coma o máximo que puder, crescendo sem bater em nada.</p>
-  <p><strong>Controles:</strong> setas ou WASD no computador; no celular, deslize o dedo no tabuleiro ou use os botões. A cobra só começa a andar depois do primeiro comando. Espaço pausa.</p>
-  <p>Cada comida vale <strong>+10</strong> pontos e faz a cobra crescer. A velocidade aumenta a cada 5 comidas, até um limite.</p>
-  <p>De vez em quando aparece uma comida bônus amarela por poucos segundos: vale <strong>+50</strong>, mas não faz crescer.</p>
-  <p>O jogo termina ao bater na parede ou no próprio corpo. A cobra não pode dar meia-volta. Com "Sem paredes", ela sai por um lado e volta pelo outro.</p>
-  <p>O jogo pausa sozinho quando você troca de aba. Só vence quem ocupar a grade inteira. O recorde fica salvo no navegador.</p>
-
-</div></dialog>
+<dialog id="help-modal" class="rules-modal" aria-labelledby="rules-title">
+  <div class="rules-head">
+    <h2 id="rules-title">Jogo da Cobrinha</h2>
+    <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  </div>
+  <div class="rules-body" tabindex="0">
+    <h3>Como jogar</h3>
+    <p>Coma o máximo que puder, crescendo sem bater em nada. O jogo termina ao bater na parede ou no próprio corpo, e só vence quem ocupar a grade inteira.</p>
+    <p><strong>Controles:</strong> setas ou WASD no computador; no celular, deslize o dedo no tabuleiro ou use os botões. A cobra só começa a andar depois do primeiro comando e não pode dar meia-volta.</p>
+    <p><strong>Pausa:</strong> a tecla Espaço pausa. O jogo também pausa sozinho quando você troca de aba.</p>
+    <h3>Pontos</h3>
+    <ul>
+      <li>Cada comida vale <strong>+10</strong> pontos e faz a cobra crescer.</li>
+      <li>De vez em quando aparece uma comida bônus amarela por poucos segundos: vale <strong>+50</strong>, mas não faz crescer.</li>
+    </ul>
+    <p>O recorde fica salvo no navegador.</p>
+    <h3>Dificuldade e tipos de jogo</h3>
+    <p>Não há níveis: a velocidade aumenta a cada 5 comidas, até um limite.</p>
+    <ul>
+      <li><strong>Com paredes:</strong> bater na borda termina o jogo.</li>
+      <li><strong>Sem paredes:</strong> a cobra sai por um lado e volta pelo outro.</li>
+    </ul>
+  </div>
+  <div class="rules-foot"><button type="button" class="btn-main" data-close>Iniciar</button></div>
+</dialog>
 <script id="cobrinha-logic">
 const COBRINHA_CONFIG = { cols: 17, rows: 17, startLength: 3, foodPoints: 10, bonusPoints: 50, speedUpEvery: 5, startIntervalMs: 160, intervalStepMs: 12, minIntervalMs: 70, bonusEvery: 7, bonusSteps: 40, queueMax: 2, ads: { enabled: false, maxPerGame: 1 } };
 function mulberry32(seed) {
@@ -618,7 +690,6 @@ catch (e) {
 }
 const $ = id => document.getElementById(id);
 const resultModal = $('result-modal');
-const helpModal = $('help-modal');
 function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
 function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
 function showToast(msg) {
@@ -643,11 +714,8 @@ function el(tag, props, ...kids) {
   e.append(...kids);
   return e;
 }
-for (const d of [resultModal, helpModal]) {
-  d.addEventListener('click', e => { if (e.target === d) d.close(); });
-  d.querySelector('[data-close]').addEventListener('click', () => d.close());
-}
-$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+resultModal.addEventListener('click', e => { if (e.target === resultModal) resultModal.close(); });
+resultModal.querySelector('[data-close]').addEventListener('click', () => resultModal.close());
 function bindLevels(container, current, onChange) {
   const btns = [...container.querySelectorAll('button')];
   function mark(level) { for (const b of btns) b.setAttribute('aria-checked', String(b.dataset.level === level)); }
@@ -659,7 +727,6 @@ function bindLevels(container, current, onChange) {
 const CONFIRM_MSG = 'Começar uma nova partida? O progresso atual será perdido.';
 
 const cfg = COBRINHA_CONFIG;
-const firstVisit = storage.getItem(RECORD_KEY) === null;
 let record = loadRecord(storage);
 saveRecord(storage, record);
 let wrapMode = loadWrap(storage);
@@ -812,7 +879,7 @@ $('btn-stats').addEventListener('click', () => { autoPause(); openResultModal((s
 function bootGame() {
   gameId = String(Date.now());
   render();
-  if (firstVisit) helpModal.showModal();
+  LunaRules.auto();
 }
 LunaStart.init(bootGame, { game: 'cobrinha', records: () => recordRows(record) });
 </script>

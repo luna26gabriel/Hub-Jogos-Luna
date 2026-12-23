@@ -8,8 +8,8 @@ import { applyTheme } from '../../tools/apply-theme.mjs';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cssText = readFileSync(path.join(dir, '..', 'theme.css'), 'utf8');
 const jsText = readFileSync(path.join(dir, '..', 'theme.js'), 'utf8');
-const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick, HISTORY_MAX, historyKey, pushHistory, readHistory, writeHistory, formatDay } =
-  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick, HISTORY_MAX, historyKey, pushHistory, readHistory, writeHistory, formatDay };')();
+const { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick, HISTORY_MAX, historyKey, pushHistory, readHistory, writeHistory, formatDay, RULES_DAYS, rulesKey, rulesDue, saveRulesClosed } =
+  new Function(jsText + '\n;return { THEME_KEY, ADS_ENABLED, resolveTheme, nextTheme, readSavedTheme, saveTheme, LEAVE_MSG, isNewTabClick, HISTORY_MAX, historyKey, pushHistory, readHistory, writeHistory, formatDay, RULES_DAYS, rulesKey, rulesDue, saveRulesClosed };')();
 
 test('resolveTheme: escolha salva vence o sistema', () => {
   assert.equal(resolveTheme('dark', false), 'dark');
@@ -149,3 +149,26 @@ test('histórico: dado corrompido ou storage bloqueado não quebra', () => {
   assert.deepEqual(readHistory(null, 'forca'), []);
 });
 test('formatDay: DD/MM', () => assert.equal(formatDay(new Date(2026, 11, 5, 10).getTime()), '05/12'));
+
+const DAY = 86400000;
+test('regras: abrem na primeira vez e ficam 30 dias fechadas, por jogo', () => {
+  const s = memStore();
+  assert.equal(RULES_DAYS, 30);
+  assert.equal(rulesDue(s, 'forca', 1000), true);
+  saveRulesClosed(s, 'forca', 1000);
+  assert.deepEqual(s.m, { 'luna-forca:rules-closed': '1000' });
+  assert.equal(rulesDue(s, 'forca', 1000), false);
+  assert.equal(rulesDue(s, 'forca', 1000 + 30 * DAY - 1), false);
+  assert.equal(rulesDue(s, 'forca', 1000 + 30 * DAY), true);
+  assert.equal(rulesDue(s, 'termo', 1000), true);
+});
+test('regras: data inválida, no futuro ou storage bloqueado mostram as regras', () => {
+  for (const v of ['abc', '', '5000']) assert.equal(rulesDue(memStore({ [rulesKey('forca')]: v }), 'forca', 1000), true, v);
+  assert.equal(rulesDue(null, 'forca', 1000), true);
+  assert.doesNotThrow(() => saveRulesClosed(null, 'forca', 1000));
+});
+test('regras: altura pela área visível, não por 100vh', () => {
+  const rule = cssText.match(/dialog\.rules-modal \{([^}]*)\}/)[1];
+  assert.match(rule, /height: min\(600px, calc\(100% - 24px\)\)/);
+  assert.doesNotMatch(rule, /vh/);
+});

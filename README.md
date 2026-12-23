@@ -10,6 +10,8 @@ Abra o `index.html` da raiz e escolha um jogo. Cada jogo abre em uma tela inicia
 - **Recordes** e **Histórico** das últimas 10 partidas, em 1 coluna no celular e 2 no desktop.
 - O botão ☀/☾, que troca entre o modo claro e o escuro.
 
+Ao começar, abrem as regras do jogo, com os níveis e os tipos. Depois de fechadas, elas só voltam a abrir sozinhas após 30 dias (`RULES_DAYS` em `shared/theme.js`); o botão **?** abre a qualquer momento. O prazo é de cada jogo e fica no `localStorage`.
+
 O Jogo da Velha e o Mega Jogo da Velha são para 1 jogador (contra o computador, nos níveis Fácil, Médio e Difícil) ou 2 jogadores no mesmo aparelho.
 
 ## Estrutura
@@ -25,15 +27,15 @@ O Jogo da Velha e o Mega Jogo da Velha são para 1 jogador (contra o computador,
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
 | `index.html` | HUB (Jogos) | 0.1.0 | 🟢 6 passando | ⚪ não se aplica | 🟡 pronto para revisão | ⚪ não se aplica |
-| `termo/` | Palavra do Dia | 0.3.0 | 🟢 58 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
-| `forca/` | Forca | 0.2.0 | 🟢 20 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
-| `memoria/` | Jogo da Memória | 0.2.0 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `cobrinha/` | Jogo da Cobrinha | 0.2.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `caca-palavras/` | Caça-palavras | 0.2.0 | 🟢 14 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
-| `sudoku/` | Sudoku | 0.2.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `conecte-os-pontos/` | Conecte os Pontos | 0.2.0 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `jogo-da-velha/` | Jogo da Velha | 0.1.0 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.0 | 🟢 39 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `termo/` | Palavra do Dia | 0.3.1 | 🟢 58 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
+| `forca/` | Forca | 0.2.1 | 🟢 20 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
+| `memoria/` | Jogo da Memória | 0.2.1 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `cobrinha/` | Jogo da Cobrinha | 0.2.1 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `caca-palavras/` | Caça-palavras | 0.2.1 | 🟢 14 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
+| `sudoku/` | Sudoku | 0.2.1 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `conecte-os-pontos/` | Conecte os Pontos | 0.2.1 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `jogo-da-velha/` | Jogo da Velha | 0.1.1 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.1 | 🟢 39 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 

@@ -48,6 +48,20 @@ function formatDay(ms) {
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 }
 
+// Regras: abrem sozinhas ao começar o jogo; fechadas, só voltam a abrir sozinhas depois deste prazo.
+const RULES_DAYS = 30;
+function rulesKey(game) { return 'luna-' + game + ':rules-closed'; }
+function rulesDue(storage, game, now) {
+  let closed = null;
+  try { closed = storage.getItem(rulesKey(game)); } catch (e) { /* storage bloqueado: mostra */ }
+  const age = closed ? now - Number(closed) : NaN;
+  // Data inválida ou no futuro (relógio do aparelho mudou) não pode esconder as regras para sempre.
+  return !(age >= 0 && age < RULES_DAYS * 86400000);
+}
+function saveRulesClosed(storage, game, now) {
+  try { storage.setItem(rulesKey(game), String(now)); } catch (e) { /* storage bloqueado: abre de novo na próxima visita */ }
+}
+
 if (typeof document !== 'undefined') {
   (function () {
     const root = document.documentElement;
@@ -178,6 +192,31 @@ if (typeof document !== 'undefined') {
       },
     };
 
+    // Modal de regras (#help-modal): mesmo comportamento em todos os jogos.
+    window.LunaRules = {
+      open() {
+        const dlg = document.getElementById('help-modal');
+        if (dlg.open) return;
+        dlg.showModal();
+        const body = dlg.querySelector('.rules-body');
+        body.scrollTop = 0;
+        body.focus(); // as setas rolam o texto, e um Enter segurado não fecha sem querer
+      },
+      // Ao começar o jogo: abre se não foi fechado no último mês.
+      auto() { if (rulesDue(storage, game, Date.now())) this.open(); },
+    };
+    function bindRules() {
+      const dlg = document.getElementById('help-modal');
+      if (!dlg) return;
+      const save = () => saveRulesClosed(storage, game, Date.now());
+      // Grava já no clique: o evento close chega depois, e quem sai da página logo em seguida o perderia.
+      const close = () => { save(); dlg.close(); };
+      for (const btn of dlg.querySelectorAll('[data-close]')) btn.addEventListener('click', close);
+      dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+      dlg.addEventListener('cancel', save); // Esc e o "voltar" do Android
+      document.getElementById('btn-help').addEventListener('click', () => window.LunaRules.open());
+    }
+
     // Modal de confirmação no estilo do site (no lugar do confirm do navegador).
     // Aberto, ele conta como dialog[open]: os jogos que param o tempo com modal aberto param aqui também.
     let confirmDlg = null, pending = null; // pending: { resolve, from } da pergunta em aberto
@@ -239,6 +278,7 @@ if (typeof document !== 'undefined') {
           askLeave(link);
         });
       }
+      bindRules();
       paint();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);

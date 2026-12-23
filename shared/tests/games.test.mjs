@@ -57,3 +57,20 @@ for (const g of THEMED) {
     assert.match(html, /LunaHistory\.add\(historyEntry\(/);
   });
 }
+
+for (const g of THEMED) {
+  const html = readFileSync(path.join(root, g, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+  test(`${g}: modal de regras no padrão comum`, () => {
+    const modal = html.match(/<dialog id="help-modal" class="rules-modal" aria-labelledby="rules-title">([\s\S]*?)<\/dialog>/);
+    assert.ok(modal, 'sem modal de regras');
+    const title = html.match(/<title>([^<]+)<\/title>/)[1];
+    assert.match(modal[1], new RegExp(`^\\s*<div class="rules-head">\\s*<h2 id="rules-title">${title}</h2>\\s*<button type="button" class="modal-close" data-close aria-label="Fechar">`));
+    assert.match(modal[1], /<div class="rules-body" tabindex="0">\s*<h3>Como jogar<\/h3>/);
+    assert.match(modal[1], /<h3>(Níveis|Dificuldade|Tipos de jogo)/);
+    assert.match(modal[1], /<div class="rules-foot"><button type="button" class="btn-main" data-close>Iniciar<\/button><\/div>\s*$/);
+    // Todo nível, modo ou tipo que se escolhe na tela está explicado nas regras.
+    for (const [, label] of html.matchAll(/role="radio"[^>]*>([^<]+)</g)) assert.ok(modal[1].includes(`<strong>${label}:</strong>`), label);
+    assert.match(html, /LunaRules\.auto\(\)/);
+    assert.doesNotMatch(gameCssOf(html), /\.rules-(modal|head|foot)|\.modal-body \{/, 'o tamanho vem do tema');
+  });
+}

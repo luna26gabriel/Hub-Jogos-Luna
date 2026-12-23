@@ -79,11 +79,30 @@ header button:hover { background: var(--surface-2); }
 .levels { display: flex; gap: 4px; }
 .levels button[aria-checked="true"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 
-dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(400px, calc(100vw - 24px)); max-height: calc(100% - 24px); background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
 dialog::backdrop { background: var(--backdrop); }
 .modal-body { position: relative; padding: 20px 20px 22px; max-height: calc(100vh - 24px); overflow-y: auto; }
+@supports (height: 100dvh) { .modal-body { max-height: calc(100dvh - 24px); } }
 .modal-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--text); font-size: 18px; cursor: pointer; border-radius: 6px; }
 .modal-close:hover { background: var(--surface-2); }
+
+/* Regras: mesmo tamanho em todos os jogos. Título e botão Iniciar ficam fixos; só o texto rola.
+   A altura usa % (área visível): 100vh, no celular, conta também o que está atrás da barra do navegador. */
+dialog.rules-modal { width: min(440px, calc(100% - 24px)); max-width: none; height: min(600px, calc(100% - 24px)); max-height: none; overflow: hidden; }
+dialog.rules-modal[open] { display: flex; flex-direction: column; }
+.rules-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 20px; border-bottom: 3px solid var(--gold); }
+.rules-head h2 { margin: 0; min-width: 0; font-size: 20px; line-height: 1.2; }
+.rules-head .modal-close { position: static; flex: none; width: 44px; height: 44px; }
+.rules-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; font-size: 15px; line-height: 1.45; overflow-wrap: break-word; }
+.rules-body:focus-visible { outline-offset: -2px; }
+.rules-body h3 { margin: 18px 0 8px; font-size: 16px; color: var(--gold-strong); }
+.rules-body h3:first-child { margin-top: 0; }
+.rules-body p, .rules-body ul { margin: 0 0 10px; }
+.rules-body ul { padding-left: 20px; }
+.rules-body li { margin-bottom: 6px; }
+.rules-body > :last-child { margin-bottom: 0; }
+.rules-foot { flex: none; padding: 10px 20px; border-top: 1px solid var(--line); }
+.rules-foot .btn-main { width: 100%; min-height: 44px; font-size: 16px; }
 .toast-msg { background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; }
 
 .ad { background: var(--surface-2); color: var(--muted); }
@@ -160,6 +179,7 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .modal-actions .btn-main, .modal-actions .btn-sec { width: 100%; padding: 12px; font-size: 15px; }
 .best-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; }
 .best-list li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.rules-body .center { text-align: center; }
 .example { display: block; width: min(200px, 100%); height: auto; margin: 0 auto 10px; fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
 .example .goal { stroke: var(--gold); stroke-width: 3; }
 .example .mark { stroke: var(--gold-strong); stroke-width: 3; stroke-linecap: round; }
@@ -248,6 +268,20 @@ function writeHistory(storage, game, list) {
 function formatDay(ms) {
   const d = new Date(ms);
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+// Regras: abrem sozinhas ao começar o jogo; fechadas, só voltam a abrir sozinhas depois deste prazo.
+const RULES_DAYS = 30;
+function rulesKey(game) { return 'luna-' + game + ':rules-closed'; }
+function rulesDue(storage, game, now) {
+  let closed = null;
+  try { closed = storage.getItem(rulesKey(game)); } catch (e) { /* storage bloqueado: mostra */ }
+  const age = closed ? now - Number(closed) : NaN;
+  // Data inválida ou no futuro (relógio do aparelho mudou) não pode esconder as regras para sempre.
+  return !(age >= 0 && age < RULES_DAYS * 86400000);
+}
+function saveRulesClosed(storage, game, now) {
+  try { storage.setItem(rulesKey(game), String(now)); } catch (e) { /* storage bloqueado: abre de novo na próxima visita */ }
 }
 
 if (typeof document !== 'undefined') {
@@ -380,6 +414,31 @@ if (typeof document !== 'undefined') {
       },
     };
 
+    // Modal de regras (#help-modal): mesmo comportamento em todos os jogos.
+    window.LunaRules = {
+      open() {
+        const dlg = document.getElementById('help-modal');
+        if (dlg.open) return;
+        dlg.showModal();
+        const body = dlg.querySelector('.rules-body');
+        body.scrollTop = 0;
+        body.focus(); // as setas rolam o texto, e um Enter segurado não fecha sem querer
+      },
+      // Ao começar o jogo: abre se não foi fechado no último mês.
+      auto() { if (rulesDue(storage, game, Date.now())) this.open(); },
+    };
+    function bindRules() {
+      const dlg = document.getElementById('help-modal');
+      if (!dlg) return;
+      const save = () => saveRulesClosed(storage, game, Date.now());
+      // Grava já no clique: o evento close chega depois, e quem sai da página logo em seguida o perderia.
+      const close = () => { save(); dlg.close(); };
+      for (const btn of dlg.querySelectorAll('[data-close]')) btn.addEventListener('click', close);
+      dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+      dlg.addEventListener('cancel', save); // Esc e o "voltar" do Android
+      document.getElementById('btn-help').addEventListener('click', () => window.LunaRules.open());
+    }
+
     // Modal de confirmação no estilo do site (no lugar do confirm do navegador).
     // Aberto, ele conta como dialog[open]: os jogos que param o tempo com modal aberto param aqui também.
     let confirmDlg = null, pending = null; // pending: { resolve, from } da pergunta em aberto
@@ -441,6 +500,7 @@ if (typeof document !== 'undefined') {
           askLeave(link);
         });
       }
+      bindRules();
       paint();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
@@ -499,26 +559,41 @@ if (typeof document !== 'undefined') {
   <div id="result-content"></div>
   <div id="result-actions" class="modal-actions"></div>
 </div></dialog>
-<dialog id="help-modal"><div class="modal-body">
-  <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
-  <h2>Como jogar</h2>
-  <p>São 9 tabuleiros pequenos dentro de um grande. Quem vence um pequeno marca aquela posição no grande. Vence quem alinhar três no grande.</p>
-  <p><strong>A casa em que você joga escolhe o tabuleiro do adversário.</strong> A primeira jogada é livre.</p>
-  <svg class="example" viewBox="0 0 180 180" role="img" aria-label="Exemplo: X marca a casa do canto superior direito do tabuleiro do meio, e O precisa jogar no tabuleiro superior direito.">
-    <path d="M21 2v56M39 2v56M2 21h56M2 39h56M81 2v56M99 2v56M62 21h56M62 39h56M141 2v56M159 2v56M122 21h56M122 39h56"/>
-    <path d="M21 62v56M39 62v56M2 81h56M2 99h56M81 62v56M99 62v56M62 81h56M62 99h56M141 62v56M159 62v56M122 81h56M122 99h56"/>
-    <path d="M21 122v56M39 122v56M2 141h56M2 159h56M81 122v56M99 122v56M62 141h56M62 159h56M141 122v56M159 122v56M122 141h56M122 159h56"/>
-    <rect class="goal" x="120" y="2" width="58" height="58" rx="5"/>
-    <path class="mark" d="M104 66l10 10M114 66l-10 10"/>
-    <path class="arrow" d="M115 64L134 45M123 45h11v11"/>
-  </svg>
-  <p class="center">X jogou no canto superior direito de um tabuleiro pequeno: O deve jogar no tabuleiro superior direito (borda dourada).</p>
-  <p>Se o tabuleiro de destino já terminou (vencido ou cheio), o adversário escolhe qualquer tabuleiro aberto. Pequeno cheio sem linha não conta para ninguém. Todos terminados sem linha no grande: empate.</p>
-  <p><strong>1 jogador:</strong> você é o X e o computador é o O. No Fácil ele joga ao acaso, no Médio olha só a própria jogada (fecha a partida, vence um pequeno ou bloqueia) e no Difícil calcula várias jogadas à frente: é forte, mas dá para vencer.</p>
-  <p><strong>2 jogadores:</strong> o Jogador 1 é o X e o Jogador 2 é o O, no mesmo aparelho.</p>
-  <p>Quem começa alterna a cada partida terminada. Trocar de nível ou de modo volta a começar com o X. A partida fica salva e continua de onde parou.</p>
-  <p>No teclado, use as setas para mudar de casa e Enter para marcar.</p>
-</div></dialog>
+<dialog id="help-modal" class="rules-modal" aria-labelledby="rules-title">
+  <div class="rules-head">
+    <h2 id="rules-title">Mega Jogo da Velha</h2>
+    <button type="button" class="modal-close" data-close aria-label="Fechar">✕</button>
+  </div>
+  <div class="rules-body" tabindex="0">
+    <h3>Como jogar</h3>
+    <p>São 9 tabuleiros pequenos dentro de um grande. Quem vence um pequeno marca aquela posição no grande. Vence quem alinhar três no grande.</p>
+    <p><strong>A casa em que você joga escolhe o tabuleiro do adversário.</strong> A primeira jogada é livre.</p>
+    <svg class="example" viewBox="0 0 180 180" role="img" aria-label="Exemplo: X marca a casa do canto superior direito do tabuleiro do meio, e O precisa jogar no tabuleiro superior direito.">
+      <path d="M21 2v56M39 2v56M2 21h56M2 39h56M81 2v56M99 2v56M62 21h56M62 39h56M141 2v56M159 2v56M122 21h56M122 39h56"/>
+      <path d="M21 62v56M39 62v56M2 81h56M2 99h56M81 62v56M99 62v56M62 81h56M62 99h56M141 62v56M159 62v56M122 81h56M122 99h56"/>
+      <path d="M21 122v56M39 122v56M2 141h56M2 159h56M81 122v56M99 122v56M62 141h56M62 159h56M141 122v56M159 122v56M122 141h56M122 159h56"/>
+      <rect class="goal" x="120" y="2" width="58" height="58" rx="5"/>
+      <path class="mark" d="M104 66l10 10M114 66l-10 10"/>
+      <path class="arrow" d="M115 64L134 45M123 45h11v11"/>
+    </svg>
+    <p class="center">X jogou no canto superior direito de um tabuleiro pequeno: O deve jogar no tabuleiro superior direito (borda dourada).</p>
+    <p>Se o tabuleiro de destino já terminou (vencido ou cheio), o adversário escolhe qualquer tabuleiro aberto. Pequeno cheio sem linha não conta para ninguém. Todos terminados sem linha no grande: empate.</p>
+    <p>Quem começa alterna a cada partida terminada. Trocar de nível ou de modo volta a começar com o X. A partida fica salva e continua de onde parou.</p>
+    <p>No teclado, use as setas para mudar de casa e Enter para marcar.</p>
+    <h3>Tipos de jogo</h3>
+    <ul>
+      <li><strong>1 jogador:</strong> você é o X e o computador é o O.</li>
+      <li><strong>2 jogadores:</strong> o Jogador 1 é o X e o Jogador 2 é o O, no mesmo aparelho.</li>
+    </ul>
+    <h3>Níveis (1 jogador)</h3>
+    <ul>
+      <li><strong>Fácil:</strong> o computador joga ao acaso.</li>
+      <li><strong>Médio:</strong> ele olha só a própria jogada: fecha a partida, vence um pequeno ou bloqueia.</li>
+      <li><strong>Difícil:</strong> ele calcula várias jogadas à frente. É forte, mas dá para vencer.</li>
+    </ul>
+  </div>
+  <div class="rules-foot"><button type="button" class="btn-main" data-close>Iniciar</button></div>
+</dialog>
 <script id="mega-jogo-da-velha-logic">
 const MEGA_CONFIG = { cpuDelayMs: 400, hardNodes: 20000 };
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
@@ -810,7 +885,6 @@ catch (e) {
 }
 const $ = id => document.getElementById(id);
 const resultModal = $('result-modal');
-const helpModal = $('help-modal');
 function anyModalOpen() { return !!document.querySelector('dialog[open]'); }
 function closeModals() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); }
 function el(tag, props, ...kids) {
@@ -821,11 +895,8 @@ function el(tag, props, ...kids) {
   e.append(...kids);
   return e;
 }
-for (const d of [resultModal, helpModal]) {
-  d.addEventListener('click', e => { if (e.target === d) d.close(); });
-  d.querySelector('[data-close]').addEventListener('click', () => d.close());
-}
-$('btn-help').addEventListener('click', () => { if (!helpModal.open) helpModal.showModal(); });
+resultModal.addEventListener('click', e => { if (e.target === resultModal) resultModal.close(); });
+resultModal.querySelector('[data-close]').addEventListener('click', () => resultModal.close());
 
 const minis = Array.from({ length: 9 }, (_, b) => {
   const mini = el('div', { class: 'mini', role: 'group', 'aria-label': 'Tabuleiro ' + (b + 1) });
@@ -841,7 +912,6 @@ const GAME_NAME = 'mega-jogo-da-velha';
 const RESULT_DELAY_MS = 600;
 const TOAST_MS = 1500;
 
-const firstVisit = storage.getItem(STATS_KEY) === null;
 let stats = loadStats(storage);
 saveStats(storage, stats);
 let level = loadLevel(storage);
@@ -1035,7 +1105,7 @@ function bootGame() {
     if (!saved.id) save(saved.state, id);
     show(saved.state, id);
   } else newGameUI('X');
-  if (firstVisit) helpModal.showModal();
+  LunaRules.auto();
 }
 LunaStart.init(bootGame, { game: 'mega-jogo-da-velha', records: () => recordRows(stats) });
 </script>
