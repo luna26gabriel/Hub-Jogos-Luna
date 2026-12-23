@@ -94,7 +94,7 @@ dialog.rules-modal[open] { display: flex; flex-direction: column; }
 .rules-head h2 { margin: 0; min-width: 0; font-size: 20px; line-height: 1.2; }
 .rules-head .modal-close { position: static; flex: none; width: 44px; height: 44px; }
 .rules-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; font-size: 15px; line-height: 1.45; overflow-wrap: break-word; }
-.rules-body:focus-visible { outline-offset: -2px; }
+.rules-body:focus-visible { outline: none; } /* recebe o foco ao abrir, só para as setas rolarem o texto */
 .rules-body h3 { margin: 18px 0 8px; font-size: 16px; color: var(--gold-strong); }
 .rules-body h3:first-child { margin-top: 0; }
 .rules-body p, .rules-body ul { margin: 0 0 10px; }
