@@ -204,7 +204,6 @@ baiana
 lanche
 choque
 crochê
-óptica
 casaco
 postal
 fadiga
@@ -445,7 +444,6 @@ célula
 ventre
 fluido
 atraso
-racial
 hábito
 rótulo
 gestor
@@ -461,7 +459,6 @@ pastor
 íntimo
 urbano
 cabine
-comuna
 avesso
 súmula
 abaixo
@@ -638,7 +635,6 @@ agenda
 vingar
 ameaça
 pleito
-páscoa
 espuma
 saltar
 cobrar
