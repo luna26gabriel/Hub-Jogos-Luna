@@ -13,7 +13,7 @@ Coleção de mini-jogos que rodam no navegador.
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
 | `index.html` | HUB (Jogos) | 0.1.0 | testes do HUB | ⚪ | 🟡 | ⚪ |
-| `termo/` | Palavra do Dia | 0.3.0 | 🟢 49 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
+| `termo/` | Palavra do Dia | 0.3.0 | 🟢 58 passando | ⚪ desligada | 🟡 em desenvolvimento | 🟢 listas geradas |
 | `forca/` | Forca | 0.2.0 | 🟢 20 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
 | `memoria/` | Jogo da Memória | 0.2.0 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `cobrinha/` | Jogo da Cobrinha | 0.2.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |

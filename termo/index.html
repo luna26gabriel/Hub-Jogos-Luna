@@ -176,7 +176,7 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 #modes button { padding: 5px 9px; font-size: 13px; white-space: nowrap; }
 .game > header, .game > #modes, .game > #keyboard { width: 100%; max-width: 484px; margin-left: auto; margin-right: auto; }
 /* Um tabuleiro por palavra. --cell é a altura da casa e --cell-w a largura (iguais com uma palavra só). */
-#boards { --letters: 5; --rows: 6; --cols: 1; --stack: 1; --gap: 5px; --frame: 0px; --between: 0px; --cell-max: 62px;
+#boards { --letters: 5; --rows: 6; --cols: 1; --stack: 1; --gap: 5px; --frame: 0px; --between: 0px; --cell-max: 62px; --cell-min: 28px;
   --avail-w: calc(min(100vw, 500px) - 16px);
   --fit-w: calc((var(--avail-w) - (var(--cols) - 1) * var(--between) - var(--cols) * (2 * var(--frame) + (var(--letters) - 1) * var(--gap))) / (var(--cols) * var(--letters)));
   --cell: min(var(--cell-max), 15vw, var(--fit-w)); --cell-w: var(--cell);
@@ -189,6 +189,7 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .cell.present { background: var(--warn); border-color: var(--warn); color: var(--on-color); }
 .cell.absent { background: var(--absent); border-color: var(--absent); color: var(--on-color); }
 /* Duplo e Quarteto */
+.game[data-words="2"] #boards, .game[data-words="4"] #boards { --cell-min: 16px; }
 .game[data-words="2"] #boards, .game[data-words="4"] #boards { --cols: 2; --gap: 2px; --frame: 3px; --between: 8px; --cell-w: min(var(--cell-max), var(--fit-w), calc(var(--cell) * 1.8)); }
 .game[data-words="4"] #boards { --stack: 2; --gap: 1px; --frame: 2px; --between: 6px; }
 .game[data-words="2"] .board { border: 2px solid transparent; border-radius: 4px; padding: 1px; }
@@ -196,9 +197,10 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .game[data-words] .board.solved { border-color: var(--ok); }
 .board.solved .cell { opacity: .55; }
 .game[data-words="2"] .cell, .game[data-words="4"] .cell { border-width: 1px; line-height: 1; font-size: min(26px, calc(var(--cell) * .74), calc(var(--cell-w) * .6)); }
-@media (min-width: 768px) {
+/* Quarteto em 4 colunas: telas largas e celular deitado. Os 32px descontam margens e a barra de rolagem. */
+@media (min-width: 768px), (orientation: landscape) and (min-width: 560px) {
   .game[data-words="4"] { max-width: 900px; }
-  .game[data-words="4"] #boards { --cols: 4; --stack: 1; --gap: 2px; --between: 12px; --avail-w: calc(min(100vw, 900px) - 16px); }
+  .game[data-words="4"] #boards { --cols: 4; --stack: 1; --gap: 2px; --between: 12px; --avail-w: calc(min(100vw, 900px) - 32px); }
 }
 .row.shake { animation: shake 300ms; }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
@@ -213,7 +215,7 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .part.present { background: var(--warn); }
 .part.absent { background: var(--absent); }
 .kl { position: relative; pointer-events: none; color: var(--on-color); text-shadow: 0 0 2px var(--on-gold), 0 0 2px var(--on-gold), 0 0 3px var(--on-gold), 0 0 4px var(--on-gold); }
-@media (min-width: 768px) { .game[data-words="4"] .parts { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 768px), (orientation: landscape) and (min-width: 560px) { .game[data-words="4"] .parts { grid-template-columns: repeat(4, 1fr); } }
 .key.correct { background: var(--ok); color: var(--on-color); }
 .key.present { background: var(--warn); color: var(--on-color); }
 .key.absent { background: var(--absent); color: var(--on-color); }
@@ -241,9 +243,9 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
    --fixed = altura de tudo que não é tabuleiro (anúncio --ad-space + cabeçalho + seletor + teclado + margens). */
 @media (max-width: 991px) {
   .game { padding-bottom: 8px; }
-  #boards { --fixed: calc(308px + var(--ad-space));
+  #boards { --fixed: calc(312px + var(--ad-space));
     --fit-h: calc((100vh - var(--fixed) - (var(--stack) - 1) * var(--between) - var(--stack) * (2 * var(--frame) + (var(--rows) - 1) * var(--gap))) / (var(--rows) * var(--stack)));
-    --cell: min(var(--cell-max), 15vw, var(--fit-w), var(--fit-h)); }
+    --cell: max(var(--cell-min), min(var(--cell-max), 15vw, var(--fit-w), var(--fit-h))); }
 }
 @supports (height: 100dvh) {
   @media (max-width: 991px) {
@@ -265,11 +267,11 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
   .game[data-words="2"] #boards, .game[data-words="4"] #boards { --fixed: calc(232px + var(--ad-space)); margin-bottom: 6px; }
   .game[data-words="2"] .key, .game[data-words="4"] .key { height: 40px; }
 }
-/* Desktop: só o Duplo e o Quarteto precisam limitar as casas pela altura. */
+/* Desktop: a altura da janela também limita as casas; a partir de 800px o Padrão fica no tamanho cheio. */
 @media (min-width: 992px) {
-  .game[data-words="2"] #boards, .game[data-words="4"] #boards {
+  #boards {
     --fit-h: calc((100vh - 356px - (var(--rows) - 1) * var(--gap) - 2 * var(--frame)) / var(--rows));
-    --cell: max(14px, min(var(--cell-max), var(--fit-w), var(--fit-h))); }
+    --cell: max(var(--cell-min), min(var(--cell-max), 15vw, var(--fit-w), var(--fit-h))); }
   :root[data-ads="on"] .game[data-words="4"] #boards { --avail-w: calc(min(100vw - 664px, 900px) - 16px); }
 }
 @media (min-width: 992px) {
@@ -825,16 +827,22 @@ const LOGIC_EXPORTS = ['MODES', 'MODE_IDS', 'configFor', 'answersForDay', 'solve
 </script>
 <script id="termo-ui">
 let storage;
-try { storage = window.localStorage; storage.getItem('luna-termo:probe'); }
-catch (e) {
+try {
+  // Testa com uma gravação de verdade: há storage que lê e recusa escrever (cheio).
+  storage = window.localStorage;
+  storage.setItem('luna-termo:probe', '1');
+  storage.removeItem('luna-termo:probe');
+} catch (e) {
+  // A visita fica na memória; o que já estava salvo continua legível.
   const mem = {};
-  storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  const saved = k => { try { return window.localStorage.getItem(k); } catch (err) { return null; } };
+  storage = { getItem: k => (k in mem ? mem[k] : saved(k)), setItem: (k, v) => { mem[k] = String(v); } };
 }
 const today = dayIndex(new Date(), TERMO_CONFIG.epoch);
 const answerLists = { 5: ANSWERS, 6: ANSWERS6 };
 const validLists = { 5: VALID, 6: VALID6 };
 const dicts = {};
-const firstVisit = storage.getItem(statsKey('padrao')) === null;
+const firstVisit = MODE_IDS.every(id => storage.getItem(statsKey(id)) === null);
 // Tudo daqui é do tipo em uso; selectMode troca junto.
 let mode, config, answers, state, stats;
 let buffer = '';
@@ -1121,11 +1129,20 @@ function handleKey(key) {
   }
 }
 
+// Quem volta a digitar está jogando: o Enter seguinte envia, em vez de acionar o botão em foco.
+function leaveHeader(target) {
+  if (target && target.closest && target.closest('.header-btns, a[href]')) target.blur();
+}
+// Clique com o mouse não deixa o foco nos botões do cabeçalho (o Tab continua levando até eles).
+for (const b of document.querySelectorAll('.header-btns button')) b.addEventListener('mousedown', e => e.preventDefault());
+
 document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+  // Enter segurado não repete o envio nem o clique do botão em foco.
+  if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || state.status !== 'playing' || anyModalOpen()) return;
-  if (e.key === 'Enter' && t && t.closest && t.closest('a[href]')) return;
+  if (e.key === 'Enter' && t && t.closest && t.closest('.header-btns, a[href]')) return;
   // Enter num tipo ainda não escolhido escolhe o tipo; no já escolhido (foco após o clique) envia o palpite.
   if (e.key === 'Enter' && t && t.closest && t.closest('#modes [aria-checked="false"]')) return;
   if (e.key === 'Enter') {
@@ -1135,14 +1152,27 @@ document.addEventListener('keydown', (e) => {
     handleKey(e.key);
   } else if (e.key === 'Backspace') {
     e.preventDefault();
+    leaveHeader(t);
     handleKey(e.key);
   } else if (e.key.length === 1 && /^[a-z]$/.test(normalize(e.key))) {
+    leaveHeader(t);
     handleKey(e.key);
   }
 });
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkDay(); });
 window.addEventListener('focus', checkDay);
+// Outra aba jogou o mesmo tipo: mostra a partida dela. Quem registrou estatística e histórico foi ela.
+window.addEventListener('storage', (e) => {
+  if (e.key !== stateKey(mode) || checkDay()) return;
+  const next = loadState(storage, today, mode);
+  if (next.guesses.join() !== state.guesses.join()) buffer = '';
+  const finished = state.status === 'playing' && next.status !== 'playing';
+  state = next;
+  stats = loadStats(storage, mode);
+  render();
+  if (finished && !anyModalOpen()) openResultModal();
+});
 
 function switchMode(id) {
   if (anyModalOpen() || id === mode) return;
