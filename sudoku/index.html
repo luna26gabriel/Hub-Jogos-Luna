@@ -906,12 +906,12 @@ let gameId = null; // vai junto na partida salva: retomada continua sendo o mesm
 let saveTick = 0;
 const boardEl = $('board');
 
-const setLevelMark = bindLevels($('levels'), level, l => {
-  if (!confirmLoss()) return;
+const setLevelMark = bindLevels($('levels'), level, async l => {
+  if (!(await confirmLoss())) return;
   level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
 });
-function confirmLoss() {
-  return !hasProgress(state) || window.confirm(CONFIRM_MSG);
+async function confirmLoss() {
+  return !hasProgress(state) || LunaConfirm.ask(CONFIRM_MSG, 'Começar');
 }
 function newGameUI() {
   $('gen').hidden = false;
@@ -996,10 +996,13 @@ $('btn-hint').addEventListener('click', () => {
   const r = hint(state, Math.random, cfg);
   if (r.index !== null) { selected = r.index; commit(r.state); }
 });
-$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
-$('challenge').addEventListener('change', e => {
-  if (!confirmLoss()) { e.target.checked = state.mode === 'challenge'; return; }
-  challenge = e.target.checked; newGameUI();
+$('btn-new').addEventListener('click', async () => { if (await confirmLoss()) newGameUI(); });
+$('challenge').addEventListener('change', async e => {
+  const want = e.target.checked;
+  e.target.checked = state.mode === 'challenge';
+  if (!(await confirmLoss())) return;
+  e.target.checked = challenge = want;
+  newGameUI();
 });
 
 document.addEventListener('keydown', e => {

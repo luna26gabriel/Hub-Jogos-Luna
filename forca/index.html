@@ -929,8 +929,8 @@ resultModal.addEventListener('close', () => {
   if (!adBusy && state.status === 'lost' && canWatchAd(state, cfg)) { commit(giveUp(state)); }
 });
 $('btn-stats').addEventListener('click', openResultModal);
-$('btn-new').addEventListener('click', () => {
-  if (hasProgress(state) && !window.confirm(CONFIRM_MSG)) return;
+$('btn-new').addEventListener('click', async () => {
+  if (hasProgress(state) && !(await LunaConfirm.ask(CONFIRM_MSG, 'Começar'))) return;
   state = startNew(); saveGame(storage, state); $('guess-form').hidden = true; render();
 });
 
