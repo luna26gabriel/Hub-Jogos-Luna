@@ -65,6 +65,7 @@ body { background: var(--bg); color: var(--text); padding-bottom: var(--ad-space
 header { border-bottom: 3px solid var(--gold); }
 header button { color: var(--text); }
 header button:hover { background: var(--surface-2); }
+.stats-icon { display: block; width: 24px; height: 24px; margin: 0 auto; color: var(--gold-strong); }
 
 .btn-main { border: 0; border-radius: 6px; padding: 8px 14px; background: var(--gold); color: var(--on-gold); font: inherit; font-weight: 700; cursor: pointer; }
 .btn-main:disabled { opacity: .6; cursor: default; }
@@ -519,7 +520,7 @@ if (typeof document !== 'undefined') {
       <div class="header-btns">
         <button type="button" data-theme-toggle aria-label="Ativar modo escuro">☾</button>
         <button id="btn-help" type="button" aria-label="Como jogar">?</button>
-        <button id="btn-stats" type="button" aria-label="Estatísticas">📊</button>
+        <button id="btn-stats" type="button" aria-label="Estatísticas"><svg class="stats-icon" viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><rect x="5" y="25" width="10" height="17" rx="2.5"/><rect x="19" y="6" width="10" height="36" rx="2.5"/><rect x="33" y="16" width="10" height="26" rx="2.5"/></svg></button>
       </div>
     </header>
     <svg id="figure" viewBox="0 0 120 140" role="img" aria-label="Boneco da forca">

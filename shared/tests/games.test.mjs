@@ -55,6 +55,10 @@ for (const g of THEMED) {
   test(`${g}: aba oculta não sobrescreve a partida salva ao fechar`, () => {
     for (const [line] of html.matchAll(/^.*addEventListener\('pagehide'.*$/gm)) assert.match(line, /visibilityState === 'visible'/);
   });
+  test(`${g}: botão de estatísticas com o ícone do projeto`, () => {
+    assert.match(html, /<button id="btn-stats" type="button" aria-label="Estatísticas"><svg class="stats-icon"[^>]*aria-hidden="true"/);
+    assert.ok(!html.includes('📊'));
+  });
   test(`${g}: registra histórico e mostra recordes`, () => {
     assert.match(html, new RegExp(`LunaStart\\.init\\(bootGame, \\{ game: '${g}', records: `));
     assert.match(html, /LunaHistory\.add\(historyEntry\(/);
