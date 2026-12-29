@@ -805,6 +805,9 @@ const GAME_KEY = 'luna-sudoku:game';
 const BEST_KEY = 'luna-sudoku:best';
 const LEVEL_KEY = 'luna-sudoku:level';
 function isInt81(a) { return Array.isArray(a) && a.length === 81 && a.every(Number.isInteger); }
+function hasProgress(state) {
+  return !!state && state.status === 'playing' && (state.history.length > 0 || state.hinted.length > 0 || state.errors > 0);
+}
 function saveGame(storage, state) {
   try { storage.setItem(GAME_KEY, JSON.stringify({ ...state, history: state.history.slice(-200) })); } catch (e) { /* storage indisponível */ }
 }
@@ -843,7 +846,7 @@ function historyEntry(state, id) {
 function recordRows(best) {
   return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], best[l] === undefined ? '—' : formatTime(best[l])]);
 }
-const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'SUDOKU_CONFIG', 'mulberry32', 'shuffle', 'PEERS', 'parseBoard', 'candidates', 'countSolutions', 'solve', 'generateSolution', 'generatePuzzle', 'newGameState', 'isGiven', 'setValue', 'toggleNote', 'erase', 'undo', 'hint', 'conflicts', 'digitCounts', 'tick', 'canWatchAd', 'applyAdReward', 'formatTime', 'updateBest', 'saveGame', 'loadGame', 'clearGame', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'SUDOKU_CONFIG', 'mulberry32', 'shuffle', 'PEERS', 'parseBoard', 'candidates', 'countSolutions', 'solve', 'generateSolution', 'generatePuzzle', 'newGameState', 'isGiven', 'setValue', 'toggleNote', 'erase', 'undo', 'hint', 'conflicts', 'digitCounts', 'tick', 'canWatchAd', 'applyAdReward', 'formatTime', 'updateBest', 'saveGame', 'loadGame', 'clearGame', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'hasProgress'];
 </script>
 <script id="sudoku-ui">
 let storage;
@@ -908,7 +911,7 @@ const setLevelMark = bindLevels($('levels'), level, l => {
   level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
 });
 function confirmLoss() {
-  return !(state && state.status === 'playing' && state.history.length > 0) || window.confirm(CONFIRM_MSG);
+  return !hasProgress(state) || window.confirm(CONFIRM_MSG);
 }
 function newGameUI() {
   $('gen').hidden = false;
@@ -1073,13 +1076,17 @@ setInterval(() => {
   if (++saveTick % 5 === 0) saveGame(storage, state);
 }, 1000);
 
+// Grava o tempo ao sair. Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hasProgress(state)) saveGame(storage, state); });
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible' && hasProgress(state)) saveGame(storage, state); });
+
 function bootGame() {
   const saved = loadGame(storage);
   if (saved) { gameId = saved.gameId || String(Date.now()); state = { ...saved, gameId }; level = saved.level; challenge = saved.mode === 'challenge'; render(); }
   else newGameUI();
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'sudoku', records: () => recordRows(best) });
+LunaStart.init(bootGame, { game: 'sudoku', records: () => recordRows(best), resume: () => hasProgress(loadGame(storage)) });
 </script>
 </body>
 </html>

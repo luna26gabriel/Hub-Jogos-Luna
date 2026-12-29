@@ -886,10 +886,14 @@ function loadState(storage, today, id = 'padrao') {
   } catch (e) { /* cai no padrão */ }
   return newGameState(today);
 }
+// Há palpite e o dia ainda não terminou (o estado já vem de loadState, que descarta os de outro dia).
+function hasProgress(state) {
+  return state.status === 'playing' && state.guesses.length > 0;
+}
 function saveState(storage, state, id = 'padrao') {
   try { storage.setItem(stateKey(id), JSON.stringify(state)); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['MODES', 'MODE_IDS', 'configFor', 'answersForDay', 'solvedAt', 'solvedCount', 'keyboardStatesFor', 'errorMessage', 'stateKey', 'statsKey', 'loadMode', 'saveMode', 'historyEntry', 'recordRows', 'TERMO_CONFIG', 'normalize', 'buildDictionary', 'dictionaryFor', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState'];
+const LOGIC_EXPORTS = ['MODES', 'MODE_IDS', 'configFor', 'answersForDay', 'solvedAt', 'solvedCount', 'keyboardStatesFor', 'errorMessage', 'stateKey', 'statsKey', 'loadMode', 'saveMode', 'historyEntry', 'recordRows', 'TERMO_CONFIG', 'normalize', 'buildDictionary', 'dictionaryFor', 'scoreGuess', 'keyboardStates', 'dayIndex', 'answerForDay', 'MESSAGES', 'newGameState', 'maxRows', 'submitGuess', 'canWatchAd', 'applyAdReward', 'emptyStats', 'recordResult', 'displayedStreak', 'syncStats', 'loadStats', 'saveStats', 'loadState', 'saveState', 'hasProgress'];
 </script>
 <script id="termo-ui">
 let storage;
@@ -1252,7 +1256,7 @@ function bootGame() {
   if (state.status !== 'playing') openResultModal();
   else LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'termo', records: () => recordRows(Object.fromEntries(MODE_IDS.map(id => [id, loadStats(storage, id)])), today) });
+LunaStart.init(bootGame, { game: 'termo', records: () => recordRows(Object.fromEntries(MODE_IDS.map(id => [id, loadStats(storage, id)])), today), resume: () => hasProgress(loadState(storage, today, loadMode(storage))) });
 </script>
 </body>
 </html>

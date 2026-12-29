@@ -731,6 +731,10 @@ function loadGame(storage) {
   } catch (e) { /* cai no padrão */ }
   return null;
 }
+// Partida que vale a pena retomar: em andamento e com pelo menos uma jogada.
+function hasProgress(state) {
+  return !!state && state.status === 'playing' && (state.guessed.length > 0 || state.errors > 0);
+}
 function saveGame(storage, state) {
   try { storage.setItem(GAME_KEY, JSON.stringify(state)); } catch (e) { /* storage indisponível */ }
 }
@@ -744,7 +748,7 @@ function pushRecent(storage, word, config) {
   const next = loadRecent(storage).concat(word).slice(-config.recentSize);
   try { storage.setItem(RECENT_KEY, JSON.stringify(next)); } catch (e) { /* storage indisponível */ }
 }
-const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'WORDS', 'FORCA_CONFIG', 'mulberry32', 'normalizeLetter', 'isGuessable', 'newGame', 'maskWord', 'isSolved', 'hiddenLetters', 'pickEntry', 'guessLetter', 'guessWord', 'canHint', 'useHint', 'canWatchAd', 'applyAdReward', 'giveUp', 'isFinal', 'emptyStats', 'recordResult', 'syncStats', 'loadStats', 'saveStats', 'loadGame', 'saveGame', 'loadRecent', 'pushRecent'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'WORDS', 'FORCA_CONFIG', 'mulberry32', 'normalizeLetter', 'isGuessable', 'newGame', 'maskWord', 'isSolved', 'hiddenLetters', 'pickEntry', 'guessLetter', 'guessWord', 'canHint', 'useHint', 'canWatchAd', 'applyAdReward', 'giveUp', 'isFinal', 'emptyStats', 'recordResult', 'syncStats', 'loadStats', 'saveStats', 'loadGame', 'saveGame', 'loadRecent', 'pushRecent', 'hasProgress'];
 </script>
 <script id="forca-ui">
 let storage;
@@ -926,7 +930,7 @@ resultModal.addEventListener('close', () => {
 });
 $('btn-stats').addEventListener('click', openResultModal);
 $('btn-new').addEventListener('click', () => {
-  if (state.status === 'playing' && (state.guessed.length || state.errors) && !window.confirm(CONFIRM_MSG)) return;
+  if (hasProgress(state) && !window.confirm(CONFIRM_MSG)) return;
   state = startNew(); saveGame(storage, state); $('guess-form').hidden = true; render();
 });
 
@@ -935,7 +939,7 @@ function bootGame() {
   if (state.status !== 'playing') openResultModal();
   else LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'forca', records: () => recordRows(stats) });
+LunaStart.init(bootGame, { game: 'forca', records: () => recordRows(stats), resume: () => hasProgress(loadGame(storage)) });
 </script>
 </body>
 </html>

@@ -723,6 +723,10 @@ function newMatchId(now, rng) {
   return now.toString(36) + '-' + Math.floor(rng() * 4294967296).toString(36);
 }
 const isId = v => typeof v === 'string' && v !== '';
+// Recebe o que loadGame devolve: a partida salva só conta depois da primeira jogada.
+function hasProgress(game) {
+  return !!game && game.state.status === 'playing' && game.state.moves > 0;
+}
 function saveGame(storage, { state, players, level, id }) {
   try { storage.setItem(GAME_KEY, JSON.stringify({ state, players, level, id })); } catch (e) { /* storage indisponível */ }
 }
@@ -876,7 +880,7 @@ function chooseMove(state, level, rng, config) {
   const moves = legalMoves(state);
   return level === 'medio' ? mediumMove(state, moves, rng) : pick(moves, rng);
 }
-const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'newMatchId', 'historyEntry', 'recordRows', 'evaluate', 'chooseMove'];
+const LOGIC_EXPORTS = ['MEGA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'legalBoards', 'legalMoves', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'saveGame', 'loadGame', 'newMatchId', 'historyEntry', 'recordRows', 'evaluate', 'chooseMove', 'hasProgress'];
 </script>
 <script id="mega-jogo-da-velha-ui">
 let storage;
@@ -1109,7 +1113,7 @@ function bootGame() {
   } else newGameUI('X');
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'mega-jogo-da-velha', records: () => recordRows(stats) });
+LunaStart.init(bootGame, { game: 'mega-jogo-da-velha', records: () => recordRows(stats), resume: () => hasProgress(loadGame(storage)) });
 </script>
 </body>
 </html>
