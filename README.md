@@ -14,6 +14,16 @@ Ao começar, abrem as regras do jogo, com os níveis e os tipos. Depois de fecha
 
 O Jogo da Velha e o Mega Jogo da Velha são para 1 jogador (contra o computador, nos níveis Fácil, Médio e Difícil) ou 2 jogadores no mesmo aparelho.
 
+A partida em andamento fica salva no aparelho: se a página fechar sem querer, a tela inicial mostra **Continuar partida** e o jogo volta de onde parou (a cobrinha volta pausada). Dentro do jogo, **← Menu** volta à tela inicial dele; na tela inicial, **← Jogos** volta ao HUB.
+
+Jogos de lógica e números:
+
+- **Pixel Art**: pinte cada casa com a cor do seu número até o desenho aparecer. O botão Achar mostra as casas que faltam da cor escolhida.
+- **Nonograma**: os números de cada linha e coluna dizem quantas casas seguidas pintar; no fim aparece o desenho.
+- **2048**: junte peças iguais até formar 2048, em 4×4 ou 5×5.
+- **Crossmath**: complete as contas cruzadas com os números disponíveis (Cruzada) ou ache as contas escondidas, como em um caça-palavras (Caça-contas).
+- **Meowdoku**: um gato por linha, coluna e região colorida, sem que dois gatos se encostem.
+
 ## Estrutura
 
 - O `index.html` da raiz é o HUB (Jogos): lista todos os jogos; abra-o para acessar todos.
@@ -26,16 +36,21 @@ O Jogo da Velha e o Mega Jogo da Velha são para 1 jogador (contra o computador,
 
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
-| `index.html` | HUB (Jogos) | 0.1.0 | 🟢 6 passando | ⚪ não se aplica | 🟡 pronto para revisão | ⚪ não se aplica |
-| `termo/` | Palavra do Dia | 0.3.1 | 🟢 58 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
-| `forca/` | Forca | 0.2.1 | 🟢 20 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
-| `memoria/` | Jogo da Memória | 0.2.1 | 🟢 13 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `cobrinha/` | Jogo da Cobrinha | 0.2.1 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `caca-palavras/` | Caça-palavras | 0.2.1 | 🟢 14 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
-| `sudoku/` | Sudoku | 0.2.1 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `conecte-os-pontos/` | Conecte os Pontos | 0.2.1 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `jogo-da-velha/` | Jogo da Velha | 0.1.1 | 🟢 22 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.1 | 🟢 39 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `index.html` | HUB (Jogos) | 0.2.0 | 🟢 6 passando | ⚪ não se aplica | 🟡 pronto para revisão | ⚪ não se aplica |
+| `termo/` | Palavra do Dia | 0.3.2 | 🟢 59 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
+| `forca/` | Forca | 0.2.2 | 🟢 21 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
+| `memoria/` | Jogo da Memória | 0.3.0 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `cobrinha/` | Jogo da Cobrinha | 0.3.0 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `caca-palavras/` | Caça-palavras | 0.3.0 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
+| `sudoku/` | Sudoku | 0.2.2 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `conecte-os-pontos/` | Conecte os Pontos | 0.3.0 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `jogo-da-velha/` | Jogo da Velha | 0.2.0 | 🟢 26 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.2 | 🟢 40 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `pixel-art/` | Pixel Art | 0.1.0 | 🟢 10 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
+| `nonograma/` | Nonograma | 0.1.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
+| `2048/` | 2048 | 0.1.0 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `crossmath/` | Crossmath | 0.1.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `meowdoku/` | Meowdoku | 0.1.0 | 🟢 24 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 
@@ -74,6 +89,8 @@ As palavras da `forca/`, os temas do `caca-palavras/` e a lista de bloqueio (pal
 
 As 855 respostas de 6 letras do `termo/` (`termo/tools/answers-6.txt`) são as palavras mais frequentes, filtradas por um assistente de IA. As mais duvidosas já foram revisadas por uma pessoa; falta a leitura da lista inteira.
 
+Os 18 desenhos do `pixel-art/` e os 30 do `nonograma/` foram feitos por um assistente de IA. Vale uma pessoa olhar se todos são fáceis de reconhecer, principalmente os 5×5 do Nonograma.
+
 ## Listas de palavras
 
 As listas do `termo/` são regeradas com:
@@ -96,7 +113,7 @@ O jogo deve ser embutido como **iframe em tamanho total**, com largura de 100% e
 <iframe src=".../termo/index.html" style="width:100%;height:100vh;border:0" title="Palavra do Dia"></iframe>
 ```
 
-O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos, Jogo da Velha, Mega Jogo da Velha). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
+O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos, Jogo da Velha, Mega Jogo da Velha, Pixel Art, Nonograma, 2048, Crossmath, Meowdoku). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
 
 ## Tema (fonte e cor)
 

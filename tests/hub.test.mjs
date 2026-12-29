@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { applyTheme, loadParts } from '../tools/apply-theme.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GAMES = [['termo', 'Palavra do Dia'], ['forca', 'Forca'], ['memoria', 'Jogo da Memória'], ['cobrinha', 'Jogo da Cobrinha'], ['caca-palavras', 'Caça-palavras'], ['sudoku', 'Sudoku'], ['conecte-os-pontos', 'Conecte os Pontos'], ['jogo-da-velha', 'Jogo da Velha'], ['mega-jogo-da-velha', 'Mega Jogo da Velha']];
+const GAMES = [['termo', 'Palavra do Dia'], ['forca', 'Forca'], ['memoria', 'Jogo da Memória'], ['cobrinha', 'Jogo da Cobrinha'], ['caca-palavras', 'Caça-palavras'], ['sudoku', 'Sudoku'], ['conecte-os-pontos', 'Conecte os Pontos'], ['jogo-da-velha', 'Jogo da Velha'], ['mega-jogo-da-velha', 'Mega Jogo da Velha'], ['pixel-art', 'Pixel Art'], ['nonograma', 'Nonograma'], ['2048', '2048'], ['crossmath', 'Crossmath'], ['meowdoku', 'Meowdoku']];
 
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 const parts = loadParts(root);
