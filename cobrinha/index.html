@@ -192,14 +192,35 @@ header button { font-size: 20px; width: 40px; height: 40px; border: 0; backgroun
 .scorebar { align-items: center; }
 .scorebar .btn-sec { padding: 2px 10px; font-size: 16px; }
 #board { display: block; margin: 0 auto; touch-action: none; border: 2px solid var(--text); background: var(--surface);
-  --fixed: calc(214px + var(--ad-space)); width: min(500px, calc(100vw - 20px), calc(100vh - var(--fixed))); aspect-ratio: 1; }
+  --fixed: calc(268px + var(--ad-space)); width: min(500px, calc(100vw - 20px), calc(100vh - var(--fixed))); aspect-ratio: 1; }
 @supports (height: 100dvh) { #board { width: min(500px, calc(100vw - 20px), calc(100dvh - var(--fixed))); } }
-@media (min-width: 992px) { #board { width: min(500px, calc(100vw - 660px), calc(100vh - 220px)); } }
-.dpad { display: flex; gap: 8px; margin-top: 8px; }
-.dpad button { flex: 1; height: 44px; font-size: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; touch-action: manipulation; }
-.dpad button:active { background: var(--surface-2); }
-@media (min-width: 992px) { .dpad { display: none; } }
-.options { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.play { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "board board" "pad opts"; column-gap: 12px; row-gap: 8px; align-items: center; }
+#board { grid-area: board; justify-self: center; }
+/* Cruz de controle: uma área de toque só; o dedo desliza entre as teclas sem levantar. */
+.dpad { grid-area: pad; --key: 52px; display: grid; grid-template-columns: repeat(3, var(--key)); grid-template-rows: repeat(3, var(--key)); grid-template-areas: ". up ." "left mid right" ". down ."; margin-left: 4px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.dpad button { font-size: 20px; padding: 0; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer; touch-action: none; }
+.dpad [data-dir="up"] { grid-area: up; border-radius: 12px 12px 0 0; }
+.dpad [data-dir="left"] { grid-area: left; border-radius: 12px 0 0 12px; }
+.dpad [data-dir="right"] { grid-area: right; border-radius: 0 12px 12px 0; }
+.dpad [data-dir="down"] { grid-area: down; border-radius: 0 0 12px 12px; }
+.dpad #pad-pause { grid-area: mid; background: var(--surface); }
+.dpad button.on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+@media (max-width: 339px), (max-height: 600px) { .dpad { --key: 48px; } }
+.options { grid-area: opts; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.options .btn-main { min-height: 44px; padding: 8px 18px; }
+/* Deitado no celular: direcional à esquerda, tabuleiro no meio, opções à direita. */
+@media (max-width: 991px) and (orientation: landscape) and (max-height: 500px) {
+  .game { max-width: 760px; }
+  .play { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "pad board opts"; }
+  #board { --fixed: calc(112px + var(--ad-space)); width: min(500px, calc(100vw - 330px), calc(100vh - var(--fixed))); }
+  @supports (height: 100dvh) { #board { width: min(500px, calc(100vw - 330px), calc(100dvh - var(--fixed))); } }
+}
+@media (min-width: 992px) {
+  #board { width: min(500px, calc(100vw - 660px), calc(100vh - 220px)); }
+  .play { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "opts"; }
+  .dpad { display: none; }
+  .options { flex-direction: row; justify-content: space-between; align-items: center; }
+}
 .check { font-size: 14px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
 .check input:disabled + * { opacity: .5; }
 </style>
@@ -521,16 +542,19 @@ if (typeof document !== 'undefined') {
       <span>Recorde: <strong id="record">0</strong></span>
       <button id="btn-pause" type="button" class="btn-sec" aria-label="Pausar">⏸</button>
     </div>
-    <canvas id="board" aria-label="Tabuleiro da cobrinha"></canvas>
-    <div id="dpad" class="dpad" aria-label="Controles">
-      <button type="button" data-dir="left" aria-label="Esquerda">◀</button>
-      <button type="button" data-dir="up" aria-label="Cima">▲</button>
-      <button type="button" data-dir="down" aria-label="Baixo">▼</button>
-      <button type="button" data-dir="right" aria-label="Direita">▶</button>
-    </div>
-    <div class="options">
-      <label class="check"><input id="wrap" type="checkbox"> Sem paredes</label>
-      <button id="btn-new" type="button" class="btn-main">Novo jogo</button>
+    <div class="play">
+      <canvas id="board" aria-label="Tabuleiro da cobrinha"></canvas>
+      <div id="dpad" class="dpad" role="group" aria-label="Controles">
+        <button type="button" data-dir="up" aria-label="Cima">▲</button>
+        <button type="button" data-dir="left" aria-label="Esquerda">◀</button>
+        <button type="button" id="pad-pause" aria-label="Pausar">⏸</button>
+        <button type="button" data-dir="right" aria-label="Direita">▶</button>
+        <button type="button" data-dir="down" aria-label="Baixo">▼</button>
+      </div>
+      <div class="options">
+        <label class="check"><input id="wrap" type="checkbox"> Sem paredes</label>
+        <button id="btn-new" type="button" class="btn-main">Novo jogo</button>
+      </div>
     </div>
 
   </main>
@@ -552,8 +576,8 @@ if (typeof document !== 'undefined') {
   <div class="rules-body" tabindex="0">
     <h3>Como jogar</h3>
     <p>Coma o máximo que puder, crescendo sem bater em nada. O jogo termina ao bater na parede ou no próprio corpo, e só vence quem ocupar a grade inteira.</p>
-    <p><strong>Controles:</strong> setas ou WASD no computador; no celular, deslize o dedo no tabuleiro ou use os botões. A cobra só começa a andar depois do primeiro comando e não pode dar meia-volta.</p>
-    <p><strong>Pausa:</strong> a tecla Espaço pausa. O jogo também pausa sozinho quando você troca de aba.</p>
+    <p><strong>Controles:</strong> setas ou WASD no computador; no celular, use o direcional ou deslize o dedo no tabuleiro. No direcional dá para trocar de direção arrastando o dedo, sem levantar, e o botão do meio pausa. A cobra só começa a andar depois do primeiro comando e não pode dar meia-volta.</p>
+    <p><strong>Pausa:</strong> a tecla Espaço ou o botão do meio pausa. O jogo também pausa sozinho quando você troca de aba, e a partida fica salva: ao voltar, ela está pausada onde parou.</p>
     <h3>Pontos</h3>
     <ul>
       <li>Cada comida vale <strong>+10</strong> pontos e faz a cobra crescer.</li>
@@ -675,13 +699,46 @@ function loadWrap(storage) {
 function saveWrap(storage, wrap) {
   try { storage.setItem(WRAP_KEY, String(!!wrap)); } catch (e) { /* storage indisponível */ }
 }
+// Direção do dedo em relação ao centro do direcional: na diagonal vale o eixo maior; perto do centro, nenhuma.
+function padDirection(dx, dy, dead) {
+  if (Math.abs(dx) <= dead && Math.abs(dy) <= dead) return null;
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+  return dy > 0 ? 'down' : 'up';
+}
+const GAME_KEY = 'luna-cobrinha:game';
+// 'ready' só conta depois do anúncio: a cobra já jogou e espera o próximo comando.
+function hasProgress(state) {
+  return !!state && (state.status === 'playing' || state.status === 'paused' || (state.status === 'ready' && state.adsUsed > 0));
+}
+// A partida em andamento volta pausada. Sem comando ou terminada grava null (apaga).
+function saveGame(storage, state) {
+  const data = hasProgress(state) ? { ...state, status: state.status === 'ready' ? 'ready' : 'paused', beforeCrash: null } : null;
+  try { storage.setItem(GAME_KEY, JSON.stringify(data)); } catch (e) { /* storage indisponível */ }
+}
+function loadGame(storage) {
+  try {
+    const p = JSON.parse(storage.getItem(GAME_KEY));
+    const { cols, rows, startLength, queueMax } = COBRINHA_CONFIG;
+    const count = n => Number.isInteger(n) && n >= 0;
+    const cell = c => !!c && count(c.x) && count(c.y) && c.x < cols && c.y < rows;
+    const key = c => c.y * cols + c.x;
+    if (!hasProgress(p) || p.status === 'playing' || !Array.isArray(p.snake) || p.snake.length < startLength || !p.snake.every(cell)) return null;
+    const body = new Set(p.snake.map(key));
+    if (body.size !== p.snake.length || !Object.hasOwn(VEC, p.dir)) return null;
+    if (!Array.isArray(p.queue) || p.queue.length > queueMax || !p.queue.every(d => Object.hasOwn(VEC, d))) return null;
+    if (!cell(p.food) || body.has(key(p.food))) return null;
+    if (p.bonus !== null && !(cell(p.bonus) && count(p.bonus.ttl) && p.bonus.ttl > 0)) return null;
+    if (!count(p.score) || !count(p.eaten) || !count(p.adsUsed) || typeof p.wrap !== 'boolean') return null;
+    return p;
+  } catch (e) { return null; }
+}
 function historyEntry(r, id) {
   return { id, level: 'Padrão', result: r.won ? 'Venceu' : 'Fim de jogo', detail: r.score + ' pontos · ' + (r.wrap ? 'sem paredes' : 'com paredes') };
 }
 function recordRows(record) {
   return [['Com paredes', record.walls ? String(record.walls) : '—'], ['Sem paredes', record.wrap ? String(record.wrap) : '—']];
 }
-const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'COBRINHA_CONFIG', 'mulberry32', 'OPPOSITE', 'placeFood', 'newGame', 'enqueueDirection', 'step', 'intervalFor', 'togglePause', 'pause', 'canWatchAd', 'applyAdReward', 'updateRecord', 'loadRecord', 'saveRecord', 'loadWrap', 'saveWrap'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'COBRINHA_CONFIG', 'mulberry32', 'OPPOSITE', 'placeFood', 'newGame', 'enqueueDirection', 'step', 'intervalFor', 'togglePause', 'pause', 'canWatchAd', 'applyAdReward', 'updateRecord', 'loadRecord', 'saveRecord', 'loadWrap', 'saveWrap', 'padDirection', 'hasProgress', 'saveGame', 'loadGame'];
 </script>
 <script id="cobrinha-ui">
 let storage;
@@ -736,6 +793,7 @@ let state = newGame(cfg, Math.random, wrapMode);
 let timer = null;
 let lastResult = null;
 let gameId = null;
+let booted = false; // antes de bootGame o estado é um tabuleiro vazio, que não pode sobrescrever o salvo
 const canvas = $('board');
 const ctx = canvas.getContext('2d');
 $('wrap').checked = wrapMode;
@@ -744,10 +802,13 @@ function schedule() {
   clearTimeout(timer);
   if (state.status === 'playing') timer = setTimeout(tick, intervalFor(state.eaten, cfg));
 }
+// Grava ao comer e a cada mudança de situação, não a cada passo. Terminada, apaga o salvo.
+function save() { if (booted) saveGame(storage, { ...state, gameId }); }
 function setState(next) {
-  const prev = state.status;
+  const prev = state.status, score = state.score;
   state = next;
   const changed = prev !== state.status;
+  if (changed || score !== state.score) save();
   if (changed && (state.status === 'over' || state.status === 'won')) {
     const r = updateRecord(record, state.wrap, state.score);
     record = r.record;
@@ -772,6 +833,13 @@ function startOrPause() {
 function newGameUI() {
   gameId = String(Date.now());
   setState(newGame(cfg, Math.random, wrapMode));
+  save();
+}
+// Pergunta antes de descartar. A cobra é pausada: o modal do site não congela o jogo.
+async function confirmLoss() {
+  if (!hasProgress(state)) return true;
+  autoPause();
+  return LunaConfirm.ask(CONFIRM_MSG, 'Começar');
 }
 
 function draw() {
@@ -794,13 +862,13 @@ function draw() {
   if (state.food) { ctx.fillStyle = C('--danger'); ctx.beginPath(); ctx.arc((state.food.x + .5) * cell, (state.food.y + .5) * cell, cell * .38, 0, 7); ctx.fill(); }
   if (state.bonus) { ctx.fillStyle = C('--gold'); ctx.beginPath(); ctx.arc((state.bonus.x + .5) * cell, (state.bonus.y + .5) * cell, cell * .42, 0, 7); ctx.fill(); }
   state.snake.forEach((p, i) => dot(p, i === 0 ? C('--gold') : C('--ok'), 1));
-  const msg = state.status === 'ready' ? 'Aperte uma seta ou deslize para começar' : state.status === 'paused' ? 'Pausado' : state.status === 'over' ? 'Fim de jogo' : state.status === 'won' ? 'Você venceu!' : '';
+  const msg = state.status === 'ready' ? 'Aperte uma seta ou deslize para começar' : state.status === 'paused' ? 'Pausado: toque para continuar' : state.status === 'over' ? 'Fim de jogo' : state.status === 'won' ? 'Você venceu!' : '';
   if (msg) {
     ctx.globalAlpha = .85; ctx.fillStyle = C('--bg');
     ctx.fillRect(0, side / 2 - 22, side, 44);
     ctx.globalAlpha = 1; ctx.fillStyle = C('--text'); ctx.font = '700 ' + Math.max(13, side / 24) + 'px "Portal", system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(msg, side / 2, side / 2);
+    ctx.fillText(msg, side / 2, side / 2, side - 12); // tabuleiro pequeno: comprime em vez de cortar
   }
 }
 function render() {
@@ -808,6 +876,8 @@ function render() {
   $('record').textContent = state.wrap ? record.wrap : record.walls;
   $('btn-pause').textContent = state.status === 'paused' ? '▶' : '⏸';
   $('btn-pause').setAttribute('aria-label', state.status === 'paused' ? 'Continuar' : 'Pausar');
+  $('pad-pause').textContent = $('btn-pause').textContent;
+  $('pad-pause').setAttribute('aria-label', $('btn-pause').getAttribute('aria-label'));
   $('wrap').disabled = state.status === 'playing';
   draw();
 }
@@ -836,15 +906,66 @@ canvas.addEventListener('pointerup', e => {
   dirInput(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
 });
 canvas.addEventListener('pointercancel', () => { touch = null; });
-for (const b of document.querySelectorAll('#dpad button')) b.addEventListener('pointerdown', e => { e.preventDefault(); dirInput(b.dataset.dir); });
+// Direcional: a direção sai da posição do dedo em relação ao centro da cruz e muda ao arrastar.
+const pad = $('dpad'), padPause = $('pad-pause');
+let press = null; // { id, dir: última direção disparada, tap: começou no centro e não saiu dele }
+function litKey(dir) { for (const b of pad.querySelectorAll('[data-dir]')) b.classList.toggle('on', b.dataset.dir === dir); }
+function padMove(e, first) {
+  const box = pad.getBoundingClientRect();
+  const dx = e.clientX - (box.left + box.width / 2), dy = e.clientY - (box.top + box.height / 2);
+  const dir = padDirection(dx, dy, box.width / 6);
+  litKey(dir);
+  if (first) press.tap = !dir;
+  if (!dir || dir === press.dir) return;
+  // Folga de 4px na diagonal: dedo tremendo na divisa não vira duas curvas.
+  if (!first && press.dir && Math.abs(Math.abs(dx) - Math.abs(dy)) < 4) return;
+  press.dir = dir;
+  press.tap = false;
+  dirInput(dir);
+}
+function padEnd() { press = null; litKey(null); padPause.classList.remove('on'); }
+pad.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  press = { id: e.pointerId, dir: null, tap: false };
+  try { pad.setPointerCapture(e.pointerId); } catch (err) { /* pointer sintético */ }
+  padMove(e, true);
+  padPause.classList.toggle('on', press.tap);
+});
+pad.addEventListener('pointermove', e => {
+  if (!press || e.pointerId !== press.id) return;
+  padMove(e, false);
+  if (!press.tap) padPause.classList.remove('on');
+});
+pad.addEventListener('pointerup', e => {
+  if (!press || e.pointerId !== press.id) return;
+  const box = padPause.getBoundingClientRect();
+  const onCenter = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+  const toggle = press.tap && onCenter;
+  padEnd();
+  if (toggle) startOrPause();
+});
+pad.addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) padEnd(); });
+pad.addEventListener('contextmenu', e => e.preventDefault());
+// Ativação pelo teclado ou leitor de tela (clique sem ponteiro); o toque já foi tratado acima.
+pad.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || e.detail) return;
+  if (b === padPause) startOrPause(); else dirInput(b.dataset.dir);
+});
 $('btn-pause').addEventListener('click', startOrPause);
-$('btn-new').addEventListener('click', () => {
-  if (state.status === 'playing' && state.score > 0 && !window.confirm(CONFIRM_MSG)) return;
+$('btn-new').addEventListener('click', async () => { if (await confirmLoss()) newGameUI(); });
+$('wrap').addEventListener('change', async e => {
+  const want = e.target.checked;
+  e.target.checked = wrapMode;
+  if (!(await confirmLoss())) return;
+  e.target.checked = wrapMode = want;
+  saveWrap(storage, wrapMode);
   newGameUI();
 });
-$('wrap').addEventListener('change', e => { wrapMode = e.target.checked; saveWrap(storage, wrapMode); newGameUI(); });
 function autoPause() { if (state.status === 'playing') setState(pause(state)); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { autoPause(); if (hasProgress(state)) save(); } });
+// Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible' && hasProgress(state)) { autoPause(); save(); } });
 window.addEventListener('blur', autoPause);
 window.addEventListener('luna-leaveprompt', autoPause);
 
@@ -879,11 +1000,19 @@ function openResultModal(ended) {
 $('btn-stats').addEventListener('click', () => { autoPause(); openResultModal((state.status === 'over' || state.status === 'won') && !!lastResult); });
 
 function bootGame() {
-  gameId = String(Date.now());
+  const saved = loadGame(storage);
+  booted = true;
+  if (saved) {
+    wrapMode = saved.wrap;
+    saveWrap(storage, wrapMode);
+    $('wrap').checked = wrapMode;
+    state = saved;
+  }
+  gameId = (saved && saved.gameId) || String(Date.now());
   render();
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'cobrinha', records: () => recordRows(record) });
+LunaStart.init(bootGame, { game: 'cobrinha', records: () => recordRows(record), resume: () => loadGame(storage) !== null });
 </script>
 </body>
 </html>
