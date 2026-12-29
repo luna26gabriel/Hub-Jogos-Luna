@@ -52,6 +52,9 @@ for (const g of THEMED) {
 
 for (const g of THEMED) {
   const html = readFileSync(path.join(root, g, 'index.html'), 'utf8');
+  test(`${g}: aba oculta não sobrescreve a partida salva ao fechar`, () => {
+    for (const [line] of html.matchAll(/^.*addEventListener\('pagehide'.*$/gm)) assert.match(line, /visibilityState === 'visible'/);
+  });
   test(`${g}: registra histórico e mostra recordes`, () => {
     assert.match(html, new RegExp(`LunaStart\\.init\\(bootGame, \\{ game: '${g}', records: `));
     assert.match(html, /LunaHistory\.add\(historyEntry\(/);

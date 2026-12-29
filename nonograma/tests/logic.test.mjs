@@ -79,6 +79,8 @@ test('stroke: a primeira casa decide pintar ou apagar e o arraste não mexe no o
   assert.deepEqual(unmark.cells.slice(1, 4), [0, 1, 0]);
   // toque direto numa casa do outro tipo troca
   assert.equal(L.stroke(g, [1], 1).cells[1], 1);
+  const painted = L.setCells(L.newGame(g.picture), [0, 1], 1);
+  assert.deepEqual(L.stroke(painted, [1, 2, 3], 2).cells.slice(0, 5), [1, 1, 2, 2, 0], 'arraste que começa numa casa da outra ferramenta não a troca');
   assert.equal(L.stroke(g, [2], 2).cells[2], 2);
 });
 

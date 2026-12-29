@@ -723,13 +723,13 @@ function setCells(state, cells, value) {
   if (isSolved(next)) next.status = 'won';
   return next;
 }
-// Toque ou arraste: a primeira casa decide pintar ou apagar. Nas outras, só se mexe no que é
-// vazio (pintando) ou no que tem a marca da ferramenta (apagando).
+// Toque ou arraste: a primeira casa decide pintar ou apagar. O arraste só mexe no que é vazio
+// (pintando) ou no que tem a marca da ferramenta (apagando); só o toque troca uma marca pela outra.
 function stroke(state, path, tool) {
   if (!path.length) return state;
   const value = state.cells[path[0]] === tool ? 0 : tool;
   const from = value === 0 ? tool : 0;
-  return setCells(state, path.filter((i, n) => n === 0 || state.cells[i] === from), value);
+  return setCells(state, path.filter(i => path.length === 1 || state.cells[i] === from), value);
 }
 // Casas em linha reta, da primeira na direção da atual, pelo eixo em que se andou mais.
 function lineCells(size, start, current) {
@@ -1146,7 +1146,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { tick(); leave(); }
   else lastTick = performance.now();
 });
-window.addEventListener('pagehide', () => { if (state) { if (document.visibilityState === 'visible') tick(); leave(); } });
+// Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+window.addEventListener('pagehide', () => { if (state && document.visibilityState === 'visible') { tick(); leave(); } });
 window.addEventListener('luna-leaveprompt', () => { if (state) { tick(); leave(); } });
 
 function bootGame() {

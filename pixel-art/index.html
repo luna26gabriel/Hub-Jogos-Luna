@@ -1280,7 +1280,8 @@ for (const b of $('levels').children) b.addEventListener('click', async () => {
 });
 
 function keep() { if (state && hasMoves(state)) { tick(); saveGame(storage, state); } }
-window.addEventListener('pagehide', keep);
+// Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible') keep(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); else lastTick = performance.now(); });
 
 function bootGame() {

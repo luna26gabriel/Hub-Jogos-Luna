@@ -1166,7 +1166,8 @@ function saveOnLeave() {
   // Terminada já foi gravada no fim: não sobrescreve a partida que outra aba tenha começado.
   if (state && state.status === 'playing') save();
 }
-window.addEventListener('pagehide', saveOnLeave);
+// Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible') saveOnLeave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveOnLeave(); else syncClock(); });
 window.addEventListener('luna-leaveprompt', syncClock);
 
@@ -1207,7 +1208,7 @@ function cellAt(x, y) {
   return r >= 0 && r < n && c >= 0 && c < n ? r * n + c : null;
 }
 board.addEventListener('pointerdown', e => {
-  if (gesture || e.button !== 0 || !e.isPrimary) return;
+  if (gesture || e.button !== 0) return;
   const cell = cellAt(e.clientX, e.clientY);
   if (cell === null) return;
   e.preventDefault();
