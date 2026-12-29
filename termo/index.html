@@ -475,12 +475,14 @@ if (typeof document !== 'undefined') {
         if (online) online.disabled = true;
         try { if (local && opts && opts.resume && opts.resume()) local.textContent = 'Continuar partida'; } catch (e) { console.error(e); }
         let started = false;
+        dlg.setAttribute('closedby', 'none'); // no Android, o "voltar" fecharia o menu em vez de ir ao HUB
         dlg.addEventListener('cancel', e => e.preventDefault());
         // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
         dlg.addEventListener('close', () => { if (!started) { dlg.showModal(); if (local) local.focus(); } });
         if (local) local.addEventListener('click', () => {
           if (started) return;
           started = true;
+          enterGame();
           dlg.close();
           onLocal();
         });
@@ -493,6 +495,8 @@ if (typeof document !== 'undefined') {
         }
         if (!dlg.open) dlg.showModal();
         if (local) local.focus();
+        // Página recarregada durante o jogo: ela abre no menu, então desfaz o passo que o jogo tinha registrado.
+        if (atGameStep()) window.history.back();
       },
     };
 
@@ -565,11 +569,40 @@ if (typeof document !== 'undefined') {
     }
     window.LunaConfirm = { ask: (message, okLabel) => ask(message, okLabel) };
 
-    // Voltar ao menu do jogo: recarrega a página, que abre na tela inicial. Os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
-    function askLeave(link) {
+    // O menu e o jogo são a mesma página. Começar a jogar registra um passo no histórico do navegador,
+    // e o "voltar" do celular desfaz esse passo: jogo → menu do jogo → HUB.
+    let inGame = false, leaving = false;
+    function atGameStep() { return !!(window.history.state && window.history.state.lunaGame); }
+    function pushGameStep() {
+      try { if (!atGameStep()) window.history.pushState({ lunaGame: true }, ''); } catch (e) { /* histórico indisponível: fica só o botão Menu */ }
+    }
+    function enterGame() { inGame = true; pushGameStep(); }
+    // O menu abre recarregando a página. replace: sem deixar um passo repetido no histórico.
+    function openMenu() { window.location.replace('index.html'); }
+    function leaveGame() {
+      if (leaving) return;
+      leaving = true;
+      if (!atGameStep()) { openMenu(); return; }
+      window.history.back(); // o popstate abre o menu
+      setTimeout(openMenu, 500); // garantia, se ele não vier
+    }
+    window.addEventListener('popstate', () => {
+      if (leaving) { openMenu(); return; }
+      if (!inGame) { if (atGameStep()) window.history.back(); return; } // "avançar" no menu não abre o jogo
+      if (atGameStep()) return;
+      pushGameStep(); // continua no jogo até a resposta
+      if (pending) { answer(false); return; }
+      const open = [...document.querySelectorAll('dialog[open]')].pop();
+      if (!open) { askLeave(); return; }
+      // Regras, estatísticas etc.: o "voltar" só fecha a janela, como o Esc.
+      if (open.dispatchEvent(new Event('cancel', { cancelable: true }))) open.close();
+    });
+
+    // Voltar ao menu do jogo, pelo botão ou pelo "voltar" do celular: sempre pergunta. Os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
+    function askLeave() {
       if (pending) return;
       window.dispatchEvent(new Event('luna-leaveprompt'));
-      ask(LEAVE_MSG, 'Sair', link).then(ok => { if (ok) window.location.href = link.href; });
+      ask(LEAVE_MSG, 'Sair', document.querySelector('.back-link--header')).then(ok => { if (ok) leaveGame(); });
     }
 
     paint();
@@ -579,7 +612,7 @@ if (typeof document !== 'undefined') {
         link.addEventListener('click', e => {
           if (isNewTabClick(e)) return;
           e.preventDefault();
-          askLeave(link);
+          askLeave();
         });
       }
       bindRules();

@@ -14,7 +14,7 @@ Ao começar, abrem as regras do jogo, com os níveis e os tipos. Depois de fecha
 
 O Jogo da Velha e o Mega Jogo da Velha são para 1 jogador (contra o computador, nos níveis Fácil, Médio e Difícil) ou 2 jogadores no mesmo aparelho.
 
-A partida em andamento fica salva no aparelho: se a página fechar sem querer, a tela inicial mostra **Continuar partida** e o jogo volta de onde parou (a cobrinha volta pausada). Dentro do jogo, **← Menu** volta à tela inicial dele; na tela inicial, **← Jogos** volta ao HUB.
+A partida em andamento fica salva no aparelho: se a página fechar sem querer, a tela inicial mostra **Continuar partida** e o jogo volta de onde parou (a cobrinha volta pausada). Dentro do jogo, **← Menu** volta à tela inicial dele; na tela inicial, **← Jogos** volta ao HUB. O voltar do celular (ou do navegador) faz o mesmo caminho: com uma janela aberta, como as regras, ele só a fecha; no jogo, pergunta antes de sair; no menu, vai ao HUB.
 
 Jogos de lógica e números:
 
@@ -37,20 +37,20 @@ Jogos de lógica e números:
 | Pasta | Jogo | Versão | Testes | Publicidade | Jogabilidade | Conteúdo |
 | --- | --- | --- | --- | --- | --- | --- |
 | `index.html` | HUB (Jogos) | 0.2.0 | 🟢 6 passando | ⚪ não se aplica | 🟡 pronto para revisão | ⚪ não se aplica |
-| `termo/` | Palavra do Dia | 0.3.3 | 🟢 59 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
-| `forca/` | Forca | 0.2.3 | 🟢 21 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
-| `memoria/` | Jogo da Memória | 0.3.1 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `cobrinha/` | Jogo da Cobrinha | 0.3.1 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `caca-palavras/` | Caça-palavras | 0.3.1 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
-| `sudoku/` | Sudoku | 0.2.3 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `conecte-os-pontos/` | Conecte os Pontos | 0.3.1 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `jogo-da-velha/` | Jogo da Velha | 0.2.1 | 🟢 26 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.3 | 🟢 40 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `pixel-art/` | Pixel Art | 0.1.1 | 🟢 10 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
-| `nonograma/` | Nonograma | 0.1.1 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
-| `2048/` | 2048 | 0.1.1 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `crossmath/` | Crossmath | 0.1.1 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `rainhas/` | Rainhas | 0.2.1 | 🟢 24 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `termo/` | Palavra do Dia | 0.3.4 | 🟢 59 passando | ⚪ desligada | 🟡 layout do Quarteto aprovado no celular e no desktop | 🟡 lista de 6 letras a revisar |
+| `forca/` | Forca | 0.2.4 | 🟢 21 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 palavras a revisar |
+| `memoria/` | Jogo da Memória | 0.3.2 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `cobrinha/` | Jogo da Cobrinha | 0.3.2 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `caca-palavras/` | Caça-palavras | 0.3.2 | 🟢 18 passando | ⚪ desligada | 🟡 pronto para revisão | 🔴 temas a revisar |
+| `sudoku/` | Sudoku | 0.2.4 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `conecte-os-pontos/` | Conecte os Pontos | 0.3.2 | 🟢 23 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `jogo-da-velha/` | Jogo da Velha | 0.2.2 | 🟢 26 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `mega-jogo-da-velha/` | Mega Jogo da Velha | 0.1.4 | 🟢 40 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `pixel-art/` | Pixel Art | 0.1.2 | 🟢 10 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
+| `nonograma/` | Nonograma | 0.1.2 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
+| `2048/` | 2048 | 0.1.2 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `crossmath/` | Crossmath | 0.1.2 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `rainhas/` | Rainhas | 0.2.2 | 🟢 24 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 

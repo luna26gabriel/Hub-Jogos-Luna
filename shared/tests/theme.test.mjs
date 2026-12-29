@@ -108,6 +108,13 @@ test('sair do jogo: mensagem fixa, modal do site e não o confirm do navegador',
   assert.match(jsText, /Cancelar/);
   assert.match(jsText, /'Sair'/);
 });
+test('voltar do celular: o jogo registra um passo no histórico e o voltar passa pela mesma pergunta', () => {
+  assert.match(jsText, /started = true;\s*enterGame\(\);/);
+  assert.match(jsText, /pushState\(\{ lunaGame: true \}/);
+  const pop = jsText.slice(jsText.indexOf("addEventListener('popstate'"), jsText.indexOf('function askLeave'));
+  assert.match(pop, /pushGameStep\(\);[\s\S]*askLeave\(\)/);
+  assert.match(jsText, /setAttribute\('closedby', 'none'\)/);
+});
 test('isNewTabClick: só Ctrl/Cmd/Shift ou botão do meio pulam a pergunta', () => {
   assert.equal(isNewTabClick({ button: 0 }), false);
   assert.equal(isNewTabClick({ button: 0, ctrlKey: true }), true);
