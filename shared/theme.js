@@ -159,7 +159,8 @@ if (typeof document !== 'undefined') {
     }
 
     window.LunaStart = {
-      // opts: { game: '<pasta>', records: () => [[rótulo, valor], ...] }. Sem opts, não há quadros.
+      // opts: { game: '<pasta>', records: () => [[rótulo, valor], ...], resume?: () => boolean }. Sem opts, não há quadros.
+      // resume: há partida salva em andamento, que onLocal vai retomar.
       init(onLocal, opts) {
         if (opts) {
           game = opts.game;
@@ -170,6 +171,7 @@ if (typeof document !== 'undefined') {
         const local = document.getElementById('btn-local');
         const online = document.getElementById('btn-online');
         if (online) online.disabled = true;
+        try { if (local && opts && opts.resume && opts.resume()) local.textContent = 'Continuar partida'; } catch (e) { console.error(e); }
         let started = false;
         dlg.addEventListener('cancel', e => e.preventDefault());
         // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
@@ -261,7 +263,7 @@ if (typeof document !== 'undefined') {
     }
     window.LunaConfirm = { ask: (message, okLabel) => ask(message, okLabel) };
 
-    // "← Jogos": os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
+    // Voltar ao menu do jogo: recarrega a página, que abre na tela inicial. Os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
     function askLeave(link) {
       if (pending) return;
       window.dispatchEvent(new Event('luna-leaveprompt'));

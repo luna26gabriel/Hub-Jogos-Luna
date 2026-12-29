@@ -21,11 +21,11 @@ for (const g of THEMED) {
   const html = readFileSync(path.join(root, g, 'index.html'), 'utf8');
   const gameCss = gameCssOf(html);
   test(`${g}: tema embutido em dia (rode node tools/apply-theme.mjs)`, () => assert.equal(applyTheme(html, parts), html));
-  test(`${g}: link de volta ao HUB`, () => {
+  test(`${g}: voltar: do jogo ao menu dele, do menu ao HUB`, () => {
     const start = html.match(/<dialog id="start-screen"[\s\S]*?<\/dialog>/)[0];
     assert.match(start, /<a class="back-link" href="\.\.\/index\.html" aria-label="Voltar aos jogos">← Jogos<\/a>/);
     const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
-    assert.match(header, /<a class="back-link back-link--header" href="\.\.\/index\.html" aria-label="Voltar aos jogos">[\s\S]*?<h1>/);
+    assert.match(header, /<a class="back-link back-link--header" href="index\.html" aria-label="Voltar ao menu do jogo"><span aria-hidden="true">←<\/span><span class="back-text"> Menu<\/span><\/a>\s*<h1>/);
   });
   test(`${g}: tela inicial`, () => {
     assert.match(html, /<dialog id="start-screen"/);

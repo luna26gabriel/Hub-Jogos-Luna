@@ -371,7 +371,8 @@ if (typeof document !== 'undefined') {
     }
 
     window.LunaStart = {
-      // opts: { game: '<pasta>', records: () => [[rótulo, valor], ...] }. Sem opts, não há quadros.
+      // opts: { game: '<pasta>', records: () => [[rótulo, valor], ...], resume?: () => boolean }. Sem opts, não há quadros.
+      // resume: há partida salva em andamento, que onLocal vai retomar.
       init(onLocal, opts) {
         if (opts) {
           game = opts.game;
@@ -382,6 +383,7 @@ if (typeof document !== 'undefined') {
         const local = document.getElementById('btn-local');
         const online = document.getElementById('btn-online');
         if (online) online.disabled = true;
+        try { if (local && opts && opts.resume && opts.resume()) local.textContent = 'Continuar partida'; } catch (e) { console.error(e); }
         let started = false;
         dlg.addEventListener('cancel', e => e.preventDefault());
         // Esc repetido pode fechar o dialog (cancel não cancelável): reabre até o jogo iniciar.
@@ -473,7 +475,7 @@ if (typeof document !== 'undefined') {
     }
     window.LunaConfirm = { ask: (message, okLabel) => ask(message, okLabel) };
 
-    // "← Jogos": os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
+    // Voltar ao menu do jogo: recarrega a página, que abre na tela inicial. Os jogos ouvem 'luna-leaveprompt' para pausar o que não para sozinho (ex.: Cobrinha).
     function askLeave(link) {
       if (pending) return;
       window.dispatchEvent(new Event('luna-leaveprompt'));
@@ -512,7 +514,7 @@ if (typeof document !== 'undefined') {
   <aside id="ad-left" class="ad ad-side" data-ad-sizes="300x600,300x250"><span>Publicidade</span><small>300x600</small></aside>
   <main class="game">
     <header>
-      <a class="back-link back-link--header" href="../index.html" aria-label="Voltar aos jogos"><span aria-hidden="true">←</span><span class="back-text"> Jogos</span></a>
+      <a class="back-link back-link--header" href="index.html" aria-label="Voltar ao menu do jogo"><span aria-hidden="true">←</span><span class="back-text"> Menu</span></a>
       <h1>Forca</h1>
       <div class="header-btns">
         <button type="button" data-theme-toggle aria-label="Ativar modo escuro">☾</button>
