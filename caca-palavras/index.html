@@ -762,13 +762,36 @@ function saveLevel(storage, level) {
   try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
 }
 const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+const GAME_KEY = 'luna-caca-palavras:game';
+function hasProgress(state) {
+  return !!state && state.status === 'playing' && state.found.length > 0;
+}
+// Sem palavra encontrada ou terminada grava null, o que apaga a partida salva.
+function saveGame(storage, state) {
+  try { storage.setItem(GAME_KEY, JSON.stringify(hasProgress(state) ? state : null)); } catch (e) { /* storage indisponível */ }
+}
+function loadGame(storage) {
+  try {
+    const { level, theme, grid, placements, found, elapsed, status } = JSON.parse(storage.getItem(GAME_KEY));
+    if (status !== 'playing' || !Object.hasOwn(CACA_CONFIG.levels, level) || typeof theme !== 'string') return null;
+    const n = CACA_CONFIG.levels[level].size;
+    if (!Array.isArray(grid) || grid.length !== n || !grid.every(row => Array.isArray(row) && row.length === n && row.every(ch => /^[A-Z]$/.test(ch)))) return null;
+    const fits = p => typeof p.display === 'string' && typeof p.word === 'string' && p.word.length > 1 && Object.hasOwn(DIRS, p.dir) &&
+      placementCells(p).every(([r, c], i) => grid[r] !== undefined && grid[r][c] === p.word[i]);
+    if (!Array.isArray(placements) || !placements.every(fits)) return null;
+    if (!Array.isArray(found) || !found.length || found.length >= placements.length || new Set(found).size !== found.length) return null;
+    if (!found.every(i => Number.isInteger(i) && i >= 0 && i < placements.length)) return null;
+    if (!Number.isInteger(elapsed) || elapsed < 0) return null;
+    return { level, theme, grid, placements, found, elapsed, status };
+  } catch (e) { return null; }
+}
 function historyEntry(state) {
   return { level: LEVEL_NAMES[state.level], result: 'Venceu', detail: formatTime(state.elapsed) };
 }
 function recordRows(best) {
   return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], best[l] === undefined ? '—' : formatTime(best[l])]);
 }
-const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'THEMES', 'BLOCKLIST', 'CACA_CONFIG', 'DIRS', 'FOUND_COLORS', 'mulberry32', 'normalizeWord', 'formatTime', 'placementCells', 'lineCells', 'newGameState', 'selectCells', 'tick', 'pickWords', 'placeWords', 'countOccurrences', 'fillGrid', 'generatePuzzle', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'THEMES', 'BLOCKLIST', 'CACA_CONFIG', 'DIRS', 'FOUND_COLORS', 'mulberry32', 'normalizeWord', 'formatTime', 'placementCells', 'lineCells', 'newGameState', 'selectCells', 'tick', 'pickWords', 'placeWords', 'countOccurrences', 'fillGrid', 'generatePuzzle', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'hasProgress', 'saveGame', 'loadGame'];
 </script>
 <script id="caca-palavras-ui">
 let storage;
@@ -820,26 +843,35 @@ let best = loadBest(storage);
 saveBest(storage, best);
 let level = loadLevel(storage);
 let state = null;
-let foundOrder = [];
-let cellColor = {};
 let clickStart = null;
 let drag = null;
 let timer = null;
 const gridEl = $('grid');
 
-const setLevelMark = bindLevels($('levels'), level, l => {
-  if (!confirmLoss()) return;
+const setLevelMark = bindLevels($('levels'), level, async l => {
+  if (!(await confirmLoss())) return;
   level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
 });
-function confirmLoss() {
-  return !(state && state.status === 'playing' && state.found.length > 0) || window.confirm(CONFIRM_MSG);
+async function confirmLoss() {
+  return !hasProgress(state) || LunaConfirm.ask(CONFIRM_MSG, 'Começar');
 }
 function newGameUI() {
-  state = newGameState(level, generatePuzzle(THEMES, level, Math.random, cfg, BLOCKLIST));
-  foundOrder = []; cellColor = {}; clickStart = null; drag = null;
+  show(newGameState(level, generatePuzzle(THEMES, level, Math.random, cfg, BLOCKLIST)));
+  saveGame(storage, state);
+}
+// Põe uma partida na tela, nova ou retomada, pintando as palavras já encontradas.
+function show(next) {
+  state = next;
+  clickStart = null; drag = null;
   buildGrid();
+  state.found.forEach(paintFound);
   buildWords();
   renderScore();
+}
+// A cor segue a ordem em que a palavra foi encontrada.
+function paintFound(index, order) {
+  const color = FOUND_COLORS[order % FOUND_COLORS.length];
+  for (const [r, c] of placementCells(state.placements[index])) { cellEl(r, c).style.background = color; }
 }
 function buildGrid() {
   const n = state.grid.length;
@@ -884,9 +916,8 @@ function commit(cells) {
   }
   if (res.event === 'repeat') return;
   state = res.state;
-  foundOrder.push(res.index);
-  const color = FOUND_COLORS[(foundOrder.length - 1) % FOUND_COLORS.length];
-  for (const [r, c] of placementCells(state.placements[res.index])) { cellEl(r, c).style.background = color; }
+  saveGame(storage, state); // na vitória apaga o salvo antes de contar o resultado
+  paintFound(res.index, state.found.length - 1);
   buildWords();
   renderScore();
   if (res.event === 'won') finish();
@@ -952,16 +983,26 @@ function openResultModal(won) {
   if (!resultModal.open) resultModal.showModal();
 }
 $('btn-stats').addEventListener('click', () => openResultModal(false));
-$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
+$('btn-new').addEventListener('click', async () => { if (await confirmLoss()) newGameUI(); });
 timer = setInterval(() => {
   if (state && document.visibilityState === 'visible' && state.status === 'playing' && !anyModalOpen()) { state = tick(state, 1); $('time').textContent = 'Tempo: ' + formatTime(state.elapsed); }
 }, 1000);
 
+// Grava o tempo ao sair. Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hasProgress(state)) saveGame(storage, state); });
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible' && hasProgress(state)) saveGame(storage, state); });
+
 function bootGame() {
-  newGameUI();
+  const saved = loadGame(storage);
+  if (saved) {
+    level = saved.level;
+    saveLevel(storage, level);
+    setLevelMark(level);
+    show(saved);
+  } else newGameUI();
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'caca-palavras', records: () => recordRows(best) });
+LunaStart.init(bootGame, { game: 'caca-palavras', records: () => recordRows(best), resume: () => loadGame(storage) !== null });
 </script>
 </body>
 </html>

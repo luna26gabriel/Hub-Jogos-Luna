@@ -680,6 +680,40 @@ function formatTime(seconds) {
   return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') : m + ':' + String(sec).padStart(2, '0');
 }
 const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+const GAME_KEY = 'luna-memoria:game';
+function hasProgress(state) {
+  return !!state && state.status === 'playing' && state.moves > 0;
+}
+// Guarda o tempo decorrido, não o horário de início. Sem jogada ou terminada grava null (apaga).
+function saveGame(storage, state, now) {
+  let data = null;
+  if (hasProgress(state)) {
+    const { startedAt, finishedAt, ...rest } = state;
+    data = { ...rest, elapsedMs: Math.max(0, now - startedAt) };
+  }
+  try { storage.setItem(GAME_KEY, JSON.stringify(data)); } catch (e) { /* storage indisponível */ }
+}
+// O relógio recomeça de onde parou e nenhuma carta volta à espera da segunda.
+function loadGame(storage, now) {
+  try {
+    const p = JSON.parse(storage.getItem(GAME_KEY));
+    const { level, cards, open, moves, players, current, scores, status, elapsedMs } = p;
+    const count = n => Number.isInteger(n) && n >= 0;
+    if (status !== 'playing' || !Object.hasOwn(MEMORIA_CONFIG.levels, level) || (players !== 1 && players !== 2)) return null;
+    const { rows, cols } = MEMORIA_CONFIG.levels[level];
+    if (!Array.isArray(cards) || cards.length !== rows * cols || !cards.every(c => SYMBOLS.includes(c.symbol) && typeof c.matched === 'boolean')) return null;
+    if (cards.some(c => { const same = cards.filter(x => x.symbol === c.symbol); return same.length !== 2 || same[0].matched !== same[1].matched; })) return null;
+    const pairs = cards.filter(c => c.matched).length / 2;
+    if (pairs === cards.length / 2 || !count(moves) || moves < 1 || moves < pairs) return null;
+    if (current !== 0 && !(current === 1 && players === 2)) return null;
+    if (!Array.isArray(scores) || scores.length !== 2 || !scores.every(count) || scores[0] + scores[1] !== pairs) return null;
+    if (!Array.isArray(open) || open.length > 2 || !open.every(i => cards[i] && !cards[i].matched)) return null;
+    if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
+    let state = { level, cards, open, moves, startedAt: now - elapsedMs, finishedAt: null, players, current, scores, status };
+    if (open.length === 2) state = hideMismatch(state); // o par errado passa a vez
+    return { ...state, open: [] };
+  } catch (e) { return null; }
+}
 function bestText(b) {
   return b ? b.moves + ' jogadas em ' + formatTime(b.seconds) : '—';
 }
@@ -691,7 +725,7 @@ function historyEntry(r) {
 function recordRows(best) {
   return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], bestText(best[l])]);
 }
-const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'MEMORIA_CONFIG', 'SYMBOLS', 'mulberry32', 'shuffle', 'makeDeck', 'newGame', 'flip', 'hideMismatch', 'elapsedSeconds', 'starsFor', 'winnerOf', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'formatTime'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'MEMORIA_CONFIG', 'SYMBOLS', 'mulberry32', 'shuffle', 'makeDeck', 'newGame', 'flip', 'hideMismatch', 'elapsedSeconds', 'starsFor', 'winnerOf', 'updateBest', 'loadBest', 'saveBest', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'formatTime', 'hasProgress', 'saveGame', 'loadGame'];
 </script>
 <script id="memoria-ui">
 let storage;
@@ -749,21 +783,24 @@ let hiddenAt = null;
 let lastResult = null;
 const portrait = window.matchMedia('(max-width: 991px) and (orientation: portrait)');
 
-const setLevelMark = bindLevels($('levels'), level, (l) => {
-  if (!confirmLoss()) return;
+const setLevelMark = bindLevels($('levels'), level, async (l) => {
+  if (!(await confirmLoss())) return;
   level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
 });
-const setPlayersMark = bindLevels($('players'), String(players), (p) => {
-  if (!confirmLoss()) return;
+const setPlayersMark = bindLevels($('players'), String(players), async (p) => {
+  if (!(await confirmLoss())) return;
   players = Number(p); savePlayers(storage, players); setPlayersMark(p); newGameUI();
 });
-function confirmLoss() {
-  return !(state && state.status === 'playing' && state.moves > 0) || window.confirm(CONFIRM_MSG);
+async function confirmLoss() {
+  return !hasProgress(state) || LunaConfirm.ask(CONFIRM_MSG, 'Começar');
 }
+// Com a aba oculta o relógio para: vale o instante em que ela sumiu.
+function save() { saveGame(storage, state, hiddenAt ?? Date.now()); }
 
 function newGameUI() {
   clearTimeout(pendingHide); pendingHide = null;
   state = newGame(level, players, Math.random, cfg);
+  save();
   render();
 }
 
@@ -803,12 +840,13 @@ function onFlip(i) {
   const res = flip(state, i, Date.now());
   if (res.event === 'ignored') return;
   state = res.state;
+  save(); // na vitória apaga o salvo antes de contar o resultado
   render();
   if (res.event === 'mismatch') {
     const ref = state.cards;
     pendingHide = setTimeout(() => {
       if (state.cards !== ref) return;
-      state = hideMismatch(state); render();
+      state = hideMismatch(state); save(); render();
     }, cfg.mismatchDelayMs);
   } else if (res.event === 'won') {
     finish();
@@ -857,7 +895,7 @@ function openResultModal(won) {
   if (!resultModal.open) resultModal.showModal();
 }
 $('btn-stats').addEventListener('click', () => openResultModal(false));
-$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
+$('btn-new').addEventListener('click', async () => { if (await confirmLoss()) newGameUI(); });
 portrait.addEventListener('change', () => { if (state) render(); });
 
 setInterval(() => {
@@ -867,18 +905,30 @@ setInterval(() => {
   }
 }, 500);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (hasProgress(state)) save(); }
   else if (hiddenAt !== null) {
     if (state && state.startedAt !== null && state.finishedAt === null) state = { ...state, startedAt: state.startedAt + (Date.now() - hiddenAt) };
     hiddenAt = null;
   }
 });
 
+// Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible' && hasProgress(state)) save(); });
+
 function bootGame() {
-  newGameUI();
+  const saved = loadGame(storage, Date.now());
+  if (saved) {
+    ({ level, players } = saved);
+    saveLevel(storage, level);
+    savePlayers(storage, players);
+    setLevelMark(level);
+    setPlayersMark(String(players));
+    state = saved;
+    render();
+  } else newGameUI();
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'memoria', records: () => recordRows(best) });
+LunaStart.init(bootGame, { game: 'memoria', records: () => recordRows(best), resume: () => loadGame(storage, Date.now()) !== null });
 </script>
 </body>
 </html>

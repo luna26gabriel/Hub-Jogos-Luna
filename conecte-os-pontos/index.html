@@ -746,6 +746,36 @@ function saveLevel(storage, level) {
   try { storage.setItem(LEVEL_KEY, level); } catch (e) { /* storage indisponível */ }
 }
 const LEVEL_NAMES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+const GAME_KEY = 'luna-conecte-os-pontos:game';
+// Só tocar num ponto não é jogada; apagar um caminho (redraws) é.
+function hasProgress(state) {
+  return !!state && state.status === 'playing' && (state.redraws > 0 || state.paths.some(p => p.length > 1));
+}
+// O arrasto em curso não é guardado. Sem jogada ou terminada grava null (apaga).
+function saveGame(storage, state) {
+  try { storage.setItem(GAME_KEY, JSON.stringify(hasProgress(state) ? { ...state, drawing: null } : null)); } catch (e) { /* storage indisponível */ }
+}
+function loadGame(storage) {
+  try {
+    const { level, size, dots, paths, redraws, elapsed, status } = JSON.parse(storage.getItem(GAME_KEY));
+    const count = n => Number.isInteger(n) && n >= 0;
+    if (status !== 'playing' || !Object.hasOwn(CONECTE_CONFIG.levels, level) || size !== CONECTE_CONFIG.levels[level].size) return null;
+    const cell = i => count(i) && i < size * size;
+    if (!Array.isArray(dots) || !dots.length || dots.length > COLORS.length || !dots.every(d => Array.isArray(d) && d.length === 2 && d.every(cell))) return null;
+    const ends = dots.flat();
+    if (new Set(ends).size !== ends.length) return null;
+    // Cada caminho sai de um ponto da própria cor, anda por vizinhas e não cruza outro caminho nem ponto alheio.
+    if (!Array.isArray(paths) || paths.length !== dots.length) return null;
+    const ok = (p, c) => Array.isArray(p) && p.every(cell) && (!p.length || dots[c].includes(p[0])) &&
+      p.every((i, k) => (!k || isAdjacent(size, p[k - 1], i)) && (!ends.includes(i) || dots[c].includes(i)));
+    if (!paths.every(ok)) return null;
+    const used = paths.flat();
+    if (new Set(used).size !== used.length || !count(redraws) || !count(elapsed)) return null;
+    const state = { level, size, dots, paths, drawing: null, redraws, elapsed, status };
+    const won = connectedCount(state) === dots.length && coveredCount(state) === size * size;
+    return !won && hasProgress(state) ? state : null;
+  } catch (e) { return null; }
+}
 function historyEntry(state, perfect) {
   return { level: LEVEL_NAMES[state.level], result: perfect ? 'Perfeita' : 'Venceu', detail: formatTime(state.elapsed) };
 }
@@ -753,7 +783,7 @@ function recordRows(best, stats) {
   return Object.keys(LEVEL_NAMES).map(l => [LEVEL_NAMES[l], best[l] === undefined ? '—' : formatTime(best[l])])
     .concat([['Fases resolvidas', String(stats.solved)], ['Fases perfeitas', String(stats.perfect)]]);
 }
-const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'CONECTE_CONFIG', 'COLORS', 'mulberry32', 'formatTime', 'neighbors', 'isAdjacent', 'stepsBetween', 'serpentine', 'backbite', 'randomHamiltonianPath', 'splitPath', 'generatePuzzle', 'newGameState', 'dotColorAt', 'ownerAt', 'isComplete', 'startDrag', 'extendDrag', 'endDrag', 'coveredCount', 'connectedCount', 'resetPaths', 'isPerfect', 'tick', 'updateBest', 'recordWin', 'loadBest', 'saveBest', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel'];
+const LOGIC_EXPORTS = ['historyEntry', 'recordRows', 'CONECTE_CONFIG', 'COLORS', 'mulberry32', 'formatTime', 'neighbors', 'isAdjacent', 'stepsBetween', 'serpentine', 'backbite', 'randomHamiltonianPath', 'splitPath', 'generatePuzzle', 'newGameState', 'dotColorAt', 'ownerAt', 'isComplete', 'startDrag', 'extendDrag', 'endDrag', 'coveredCount', 'connectedCount', 'resetPaths', 'isPerfect', 'tick', 'updateBest', 'recordWin', 'loadBest', 'saveBest', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'hasProgress', 'saveGame', 'loadGame'];
 </script>
 <script id="conecte-os-pontos-ui">
 let storage;
@@ -816,15 +846,16 @@ function s(tag, attrs) {
   return e;
 }
 
-const setLevelMark = bindLevels($('levels'), level, l => {
-  if (!confirmLoss()) return;
+const setLevelMark = bindLevels($('levels'), level, async l => {
+  if (!(await confirmLoss())) return;
   level = l; saveLevel(storage, level); setLevelMark(l); newGameUI();
 });
-function confirmLoss() {
-  return !(state && state.status === 'playing' && state.paths.some(p => p.length > 0)) || window.confirm(CONFIRM_MSG);
+async function confirmLoss() {
+  return !hasProgress(state) || LunaConfirm.ask(CONFIRM_MSG, 'Começar');
 }
 function newGameUI() {
   state = newGameState(level, generatePuzzle(level, Math.random, cfg));
+  saveGame(storage, state);
   lastPtr = null;
   render();
 }
@@ -893,6 +924,7 @@ function release() {
   if (!state || state.drawing === null) return;
   const res = endDrag(state);
   state = res.state;
+  saveGame(storage, state); // na vitória apaga o salvo antes de contar o resultado
   lastPtr = null;
   render();
   if (res.event === 'almost') showToast('Quase lá! Preencha toda a grade');
@@ -935,18 +967,28 @@ function openResultModal(won) {
   if (!resultModal.open) resultModal.showModal();
 }
 $('btn-stats').addEventListener('click', () => openResultModal(false));
-$('btn-new').addEventListener('click', () => { if (confirmLoss()) newGameUI(); });
-$('btn-reset').addEventListener('click', () => { if (!state) return; state = resetPaths(state); render(); });
+$('btn-new').addEventListener('click', async () => { if (await confirmLoss()) newGameUI(); });
+$('btn-reset').addEventListener('click', () => { if (!state) return; state = resetPaths(state); saveGame(storage, state); render(); });
 setInterval(() => {
   if (state && document.visibilityState === 'visible' && state.status === 'playing' && !anyModalOpen()) { state = tick(state, 1); $('time').textContent = 'Tempo: ' + formatTime(state.elapsed); }
 }, 1000);
 window.addEventListener('luna-themechange', () => { if (state) render(); });
 
+// Grava o tempo ao sair. Aba já oculta gravou ao sumir: não sobrescreve o que outra aba jogou depois.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && hasProgress(state)) saveGame(storage, state); });
+window.addEventListener('pagehide', () => { if (document.visibilityState === 'visible' && hasProgress(state)) saveGame(storage, state); });
+
 function bootGame() {
-  newGameUI();
+  const saved = loadGame(storage);
+  if (saved) {
+    level = saved.level;
+    saveLevel(storage, level);
+    state = saved;
+    render(); // também marca o nível
+  } else newGameUI();
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'conecte-os-pontos', records: () => recordRows(best, stats) });
+LunaStart.init(bootGame, { game: 'conecte-os-pontos', records: () => recordRows(best, stats), resume: () => loadGame(storage) !== null });
 </script>
 </body>
 </html>

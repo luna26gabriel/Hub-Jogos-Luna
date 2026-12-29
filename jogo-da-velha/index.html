@@ -695,6 +695,28 @@ function loadPlayers(storage) {
 function savePlayers(storage, n) {
   try { storage.setItem(PLAYERS_KEY, String(n)); } catch (e) { /* storage indisponível */ }
 }
+const GAME_KEY = 'luna-jogo-da-velha:game';
+function hasProgress(state) {
+  return !!state && state.status === 'playing' && state.board.some(Boolean);
+}
+// Sem jogada ou terminada grava null, o que apaga a partida salva.
+function saveGame(storage, { state, players, level }) {
+  try { storage.setItem(GAME_KEY, JSON.stringify(hasProgress(state) ? { state, players, level } : null)); } catch (e) { /* storage indisponível */ }
+}
+// Só uma partida em andamento e possível é retomada; a vez é recalculada a partir do tabuleiro.
+function loadGame(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(GAME_KEY));
+    const { board, starter, status } = saved.state;
+    if (status !== 'playing' || (saved.players !== 1 && saved.players !== 2) || !Object.hasOwn(LEVEL_NAMES, saved.level)) return null;
+    if (starter !== 'X' && starter !== 'O') return null;
+    if (!Array.isArray(board) || board.length !== 9 || !board.every(v => v === null || v === 'X' || v === 'O')) return null;
+    const n = board.filter(Boolean).length;
+    if (!n || n === 9 || lineOf(board, 'X') || lineOf(board, 'O') || board.filter(v => v === starter).length !== Math.ceil(n / 2)) return null;
+    const state = { ...newGame(starter), board: board.slice(), turn: n % 2 ? other(starter) : starter };
+    return { state, players: saved.players, level: saved.level };
+  } catch (e) { return null; } // storage indisponível ou dado corrompido
+}
 // Chamada só com a partida terminada.
 function historyEntry(state, players, level) {
   if (players === 2) {
@@ -710,7 +732,7 @@ function recordRows(stats) {
     return [LEVEL_NAMES[l], w + d + lost ? w + ' V · ' + d + ' E · ' + lost + ' D' : '—'];
   });
 }
-const LOGIC_EXPORTS = ['VELHA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'emptyCells', 'winningCell', 'chooseMove', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'historyEntry', 'recordRows'];
+const LOGIC_EXPORTS = ['VELHA_CONFIG', 'LINES', 'mulberry32', 'newGame', 'play', 'emptyCells', 'winningCell', 'chooseMove', 'nextStarter', 'emptyStats', 'recordResult', 'loadStats', 'saveStats', 'loadLevel', 'saveLevel', 'loadPlayers', 'savePlayers', 'historyEntry', 'recordRows', 'hasProgress', 'saveGame', 'loadGame'];
 </script>
 <script id="jogo-da-velha-ui">
 let storage;
@@ -752,7 +774,7 @@ function later(fn, ms) {
 }
 
 async function confirmRestart() {
-  if (!(state.status === 'playing' && state.board.some(Boolean))) return true;
+  if (!hasProgress(state)) return true;
   return LunaConfirm.ask(CONFIRM_MSG, 'Começar');
 }
 
@@ -774,12 +796,18 @@ bindRadios('levels', () => level, v => { level = v; saveLevel(storage, level); }
 
 function computerTurn() { return players === 1 && state.turn === 'O'; }
 
-function newGameUI(starter) {
+// Põe uma partida na tela, nova ou retomada; a espera da anterior é cancelada.
+function show(next) {
   clearTimeout(timer);
-  state = newGame(starter);
+  state = next;
   $('levels-row').hidden = players === 2;
   render();
   scheduleComputer();
+}
+function save() { saveGame(storage, { state, players, level }); }
+function newGameUI(starter) {
+  show(newGame(starter));
+  save();
 }
 
 function scheduleComputer() {
@@ -816,6 +844,7 @@ function apply(index) {
   const next = play(state, index);
   if (next === state) return;
   state = next;
+  save(); // terminada, apaga o salvo antes de contar o resultado
   render();
   if (state.status === 'playing') scheduleComputer();
   else finish();
@@ -864,11 +893,20 @@ $('board').addEventListener('keydown', e => {
 $('btn-stats').addEventListener('click', () => openResultModal(false));
 $('btn-new').addEventListener('click', async () => { if (await confirmRestart()) newGameUI(nextStarter(state)); });
 
+// A partida salva volta com o seu modo e nível; sem ela, o X começa.
 function bootGame() {
-  newGameUI('X');
+  const saved = loadGame(storage);
+  if (saved) {
+    ({ players, level } = saved);
+    savePlayers(storage, players);
+    saveLevel(storage, level);
+    markRadios('players', String(players));
+    markRadios('levels', level);
+    show(saved.state);
+  } else newGameUI('X');
   LunaRules.auto();
 }
-LunaStart.init(bootGame, { game: 'jogo-da-velha', records: () => recordRows(stats) });
+LunaStart.init(bootGame, { game: 'jogo-da-velha', records: () => recordRows(stats), resume: () => loadGame(storage) !== null });
 </script>
 </body>
 </html>
