@@ -1,8 +1,8 @@
-// Gera os tabuleiros do Meowdoku e injeta em meowdoku/index.html, entre /*BOARDS:START*/ e /*BOARDS:END*/.
-// Uso: node meowdoku/tools/build-boards.mjs
+// Gera os tabuleiros do jogo Rainhas e injeta em rainhas/index.html, entre /*BOARDS:START*/ e /*BOARDS:END*/.
+// Uso: node rainhas/tools/build-boards.mjs
 // Semente fixa: rodar de novo dá o mesmo resultado. Cada tabuleiro é um texto de N×N dígitos (a região de cada casa).
-// 1) sorteia N gatos válidos; 2) faz uma região conexa crescer em volta de cada um; 3) enquanto houver outra solução,
-// passa uma casa de gato dela para a região vizinha, o que a invalida sem tocar na solução original.
+// 1) sorteia N rainhas válidas; 2) faz uma região conexa crescer em volta de cada uma; 3) enquanto houver outra solução,
+// passa uma casa de rainha dela para a região vizinha, o que a invalida sem tocar na solução original.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,7 @@ const orthogonal = (i, n) => [i >= n && i - n, i < n * n - n && i + n, i % n > 0
 const touches = (i, j, n) => Math.abs(Math.floor(i / n) - Math.floor(j / n)) <= 1 && Math.abs(i % n - j % n) <= 1;
 
 // Uma coluna por linha, sem repetir e sem encostar na da linha de cima.
-function randomCats(n, rng) {
+function randomQueens(n, rng) {
   const cols = [];
   const place = row => row === n || shuffle([...Array(n).keys()], rng).some(c => {
     if (cols.includes(c) || (row && Math.abs(cols[row - 1] - c) < 2)) return false;
@@ -51,10 +51,10 @@ function randomCats(n, rng) {
 }
 
 // Cada região cresce com um peso próprio, para os tamanhos variarem.
-function grow(cats, n, rng) {
+function grow(queens, n, rng) {
   const regions = Array(n * n).fill(-1);
-  cats.forEach((i, id) => { regions[i] = id; });
-  const weight = cats.map(() => 0.03 + rng() ** 3);
+  queens.forEach((i, id) => { regions[i] = id; });
+  const weight = queens.map(() => 0.03 + rng() ** 3);
   for (let left = n * n - n; left > 0; left--) {
     const options = [];
     let total = 0;
@@ -69,7 +69,7 @@ function grow(cats, n, rng) {
   return regions;
 }
 
-// Até `limit` soluções, cada uma como a lista das casas dos gatos.
+// Até `limit` soluções, cada uma como a lista das casas das rainhas.
 function findSolutions(regions, n, limit) {
   const found = [], picked = [];
   let cols = 0, used = 0;
@@ -100,8 +100,8 @@ function staysConnected(regions, n, gone) {
 
 const sizesOf = (regions, n) => Array.from({ length: n }, (_, id) => regions.filter(v => v === id).length);
 
-function makeUnique(regions, cats, n, rng) {
-  const intended = new Set(cats);
+function makeUnique(regions, queens, n, rng) {
+  const intended = new Set(queens);
   for (let round = 0; round < 300; round++) {
     const other = findSolutions(regions, n, 2).find(s => s.some(i => !intended.has(i)));
     if (!other) return true;
@@ -118,7 +118,7 @@ function makeUnique(regions, cats, n, rng) {
 }
 
 // Resolve como uma pessoa, sem chutar. Técnica 1: linha, coluna ou região com uma só casa possível, e região presa
-// numa linha/coluna (ou o contrário). Técnica 2: também descarta a casa cujo gato zeraria outro grupo, e pares e
+// numa linha/coluna (ou o contrário). Técnica 2: também descarta a casa cuja rainha zeraria outro grupo, e pares e
 // trios de regiões presos em 2 ou 3 linhas/colunas.
 export function solveByLogic(board, tier) {
   const n = Math.sqrt(board.length);
@@ -128,26 +128,26 @@ export function solveByLogic(board, tier) {
   const groups = key => Array.from({ length: n }, (_, v) => cells.filter(i => key(i) === v));
   const units = [...groups(rowOf), ...groups(colOf), ...groups(regionOf)];
   const open = Array(n * n).fill(true);
-  const cats = new Set();
+  const queens = new Set();
   const attacks = (i, j) => i !== j && (rowOf(i) === rowOf(j) || colOf(i) === colOf(j) || regions[i] === regions[j] || touches(i, j, n));
   const drop = list => {
     let changed = false;
-    for (const i of list) if (open[i] && !cats.has(i)) { open[i] = false; changed = true; }
+    for (const i of list) if (open[i] && !queens.has(i)) { open[i] = false; changed = true; }
     return changed;
   };
-  const free = () => units.filter(u => !u.some(i => cats.has(i))).map(u => u.filter(i => open[i]));
+  const free = () => units.filter(u => !u.some(i => queens.has(i))).map(u => u.filter(i => open[i]));
 
   const single = () => {
     const only = free().find(u => u.length === 1);
     if (!only) return false;
     const i = only[0];
-    cats.add(i);
+    queens.add(i);
     drop(cells.filter(j => attacks(i, j)));
     return true;
   };
   // k grupos de `from` presos em k grupos de `to`: os demais saem desses grupos de `to`.
   const confined = (from, to, k) => {
-    const left = groups(from).filter(u => !u.some(i => cats.has(i))).map(u => u.filter(i => open[i]));
+    const left = groups(from).filter(u => !u.some(i => queens.has(i))).map(u => u.filter(i => open[i]));
     const pick = (start, chosen) => {
       if (chosen.length === k) {
         const mine = new Set(chosen.flat());
@@ -160,10 +160,10 @@ export function solveByLogic(board, tier) {
     return pick(0, []);
   };
   const pairs = [[regionOf, rowOf], [regionOf, colOf], [rowOf, regionOf], [colOf, regionOf]];
-  const squeeze = () => free().length > 0 && drop([cells.find(i => open[i] && !cats.has(i) &&
+  const squeeze = () => free().length > 0 && drop([cells.find(i => open[i] && !queens.has(i) &&
     free().some(u => !u.includes(i) && u.every(j => attacks(i, j))))].filter(i => i !== undefined));
 
-  while (cats.size < n) {
+  while (queens.size < n) {
     if (single()) continue;
     if (pairs.some(([from, to]) => confined(from, to, 1))) continue;
     if (tier < 2) return false;
@@ -197,12 +197,12 @@ function buildLevel({ size: n, tier, harder }, count, rng) {
   const boards = [], seen = new Set();
   for (let tries = 0; boards.length < count; tries++) {
     if (tries > 200000) throw new Error('Não deu para gerar os tabuleiros ' + n + '×' + n);
-    const cats = randomCats(n, rng);
-    const regions = grow(cats, n, rng);
-    if (!makeUnique(regions, cats, n, rng)) continue;
+    const queens = randomQueens(n, rng);
+    const regions = grow(queens, n, rng);
+    if (!makeUnique(regions, queens, n, rng)) continue;
     const sizes = sizesOf(regions, n);
     if (sizes.filter(s => s === 1).length > 2 || new Set(sizes).size < 3 || Math.max(...sizes) > n * 3) continue;
-    const colors = shuffle([...Array(n).keys()], rng); // senão a cor seguiria a linha do gato
+    const colors = shuffle([...Array(n).keys()], rng); // senão a cor seguiria a linha da rainha
     const board = regions.map(id => colors[id]).join('');
     if (!solveByLogic(board, tier) || (harder && solveByLogic(board, 1))) continue;
     const key = shape(regions, n);

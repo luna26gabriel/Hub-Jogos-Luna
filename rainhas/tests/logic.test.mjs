@@ -5,8 +5,8 @@ import { loadLogic } from './load-logic.mjs';
 const G = loadLogic();
 const start = (level = 'facil', seed = 3) => G.newGame(level, G.mulberry32(seed), 'p1');
 const sizeOf = s => Math.sqrt(s.regions.length);
-const cats = s => G.solve(s.regions).map((c, r) => r * sizeOf(s) + c);
-const wrong = s => [...s.cells].findIndex((c, i) => c === '.' && !cats(s).includes(i));
+const queens = s => G.solve(s.regions).map((c, r) => r * sizeOf(s) + c);
+const wrong = s => [...s.cells].findIndex((c, i) => c === '.' && !queens(s).includes(i));
 function memory(init = {}) {
   const data = { ...init };
   return { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, data };
@@ -37,15 +37,15 @@ test('arrastar só marca, e desfaz o traço inteiro de uma vez', () => {
   assert.equal(G.markCells(s, [1, 2]), s, 'nada a marcar');
 });
 
-test('gato certo fica fixo; ✕ automático marca linha, coluna, vizinhas e região', () => {
+test('rainha certa fica fixa; ✕ automático marca linha, coluna, vizinhas e região', () => {
   const s = start();
-  const n = sizeOf(s), i = cats(s)[0];
-  const plain = G.placeCat(s, i, false);
+  const n = sizeOf(s), i = queens(s)[0];
+  const plain = G.placeQueen(s, i, false);
   assert.equal(plain.cells[i], 'c');
   assert.equal(plain.cells.replace('c', '.'), '.'.repeat(n * n));
   assert.equal(G.toggleMark(plain, i), plain);
-  assert.equal(G.placeCat(plain, i, false), plain);
-  const auto = G.placeCat(s, i, true);
+  assert.equal(G.placeQueen(plain, i, false), plain);
+  const auto = G.placeQueen(s, i, true);
   for (let j = 0; j < n * n; j++) {
     const dr = Math.abs(Math.floor(i / n) - Math.floor(j / n)), dc = Math.abs(i % n - j % n);
     const hit = dr === 0 || dc === 0 || (dr <= 1 && dc <= 1) || s.regions[i] === s.regions[j];
@@ -53,66 +53,66 @@ test('gato certo fica fixo; ✕ automático marca linha, coluna, vizinhas e regi
   }
 });
 
-test('gato colocado sobre um ✕ também vale', () => {
+test('rainha colocada sobre um ✕ também vale', () => {
   const s = start();
-  const i = cats(s)[2];
-  assert.equal(G.placeCat(G.toggleMark(s, i), i, false).cells[i], 'c');
+  const i = queens(s)[2];
+  assert.equal(G.placeQueen(G.toggleMark(s, i), i, false).cells[i], 'c');
 });
 
-test('gato errado custa uma vida e vira ✕ fixo; três erros perdem', () => {
+test('rainha errada custa uma vida e vira ✕ fixo; três erros perdem', () => {
   let s = start();
   const i = wrong(s);
-  s = G.placeCat(s, i, false);
+  s = G.placeQueen(s, i, false);
   assert.deepEqual([s.cells[i], s.lives, s.status], ['w', 2, 'playing']);
-  assert.equal(G.placeCat(s, i, false), s);
+  assert.equal(G.placeQueen(s, i, false), s);
   assert.equal(G.toggleMark(s, i), s);
-  s = G.placeCat(s, wrong(s), false);
-  s = G.placeCat(s, wrong(s), false);
+  s = G.placeQueen(s, wrong(s), false);
+  s = G.placeQueen(s, wrong(s), false);
   assert.deepEqual([s.lives, s.status], [0, 'lost']);
   assert.equal(G.toggleMark(s, wrong(s)), s);
   assert.equal(G.hint(s, false), s);
   assert.equal(G.isWon(s), false);
 });
 
-test('desfazer não mexe em gato nem devolve vida', () => {
+test('desfazer não mexe em rainha nem devolve vida', () => {
   let s = start();
-  const i = cats(s)[0];
-  s = G.placeCat(G.toggleMark(s, i), i, false);
+  const i = queens(s)[0];
+  s = G.placeQueen(G.toggleMark(s, i), i, false);
   assert.equal(G.undo(s).cells[i], 'c');
 });
 
-test('todos os gatos certos vencem', () => {
+test('todas as rainhas certas vencem', () => {
   let s = start('dificil');
-  for (const i of cats(s)) s = G.placeCat(s, i, true);
+  for (const i of queens(s)) s = G.placeQueen(s, i, true);
   assert.equal(s.status, 'won');
   assert.equal(G.isWon(s), true);
 });
 
-test('dica coloca um gato certo, soma 30 s e acaba depois de 3', () => {
+test('dica coloca uma rainha certa, soma 30 s e acaba depois de 3', () => {
   let s = start('medio');
   for (let k = 1; k <= 3; k++) {
     s = G.hint(s, false);
     assert.deepEqual([[...s.cells].filter(c => c === 'c').length, s.hints, s.elapsed], [k, 3 - k, 30000 * k]);
   }
-  assert.ok([...s.cells].every((c, i) => c !== 'c' || cats(s).includes(i)));
+  assert.ok([...s.cells].every((c, i) => c !== 'c' || queens(s).includes(i)));
   assert.equal(G.hint(s, false), s);
 });
 
 test('salvar e carregar devolve a mesma partida', () => {
   const store = memory();
   let s = G.toggleMark(start('medio'), 5);
-  s = G.placeCat(G.placeCat(s, cats(s)[1], true), wrong(s), true);
+  s = G.placeQueen(G.placeQueen(s, queens(s)[1], true), wrong(s), true);
   s = { ...s, elapsed: 12345 };
   G.saveGame(store, s);
   assert.deepEqual(G.loadGame(store), s);
 });
 
 test('sem jogada, terminada ou corrompida não é retomada', () => {
-  const key = 'luna-meowdoku:game';
+  const key = 'luna-rainhas:game';
   const s = start();
   const playing = G.toggleMark(s, 0);
   let won = s;
-  for (const i of cats(s)) won = G.placeCat(won, i, false);
+  for (const i of queens(s)) won = G.placeQueen(won, i, false);
   const bad = [
     s, won,
     { ...playing, level: 'medio' }, { ...playing, regions: '0'.repeat(36) }, { ...playing, cells: 'x' },
@@ -144,7 +144,7 @@ test('recordes: melhor tempo por nível, só de vitória', () => {
   r = G.addRecord(r, { ...won, status: 'lost', elapsed: 1000 });
   G.saveRecords(store, r);
   assert.deepEqual(G.recordRows(G.loadRecords(store))[0], ['Fácil', '1:05']);
-  assert.deepEqual(G.loadRecords(memory({ 'luna-meowdoku:records': '{"facil":-3}' })), {});
+  assert.deepEqual(G.loadRecords(memory({ 'luna-rainhas:records': '{"facil":-3}' })), {});
 });
 
 test('nível e ✕ automático salvos; automático começa ligado só no Fácil', () => {

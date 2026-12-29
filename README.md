@@ -22,7 +22,7 @@ Jogos de lógica e números:
 - **Nonograma**: os números de cada linha e coluna dizem quantas casas seguidas pintar; no fim aparece o desenho.
 - **2048**: junte peças iguais até formar 2048, em 4×4 ou 5×5.
 - **Crossmath**: complete as contas cruzadas com os números disponíveis (Cruzada) ou ache as contas escondidas, como em um caça-palavras (Caça-contas).
-- **Meowdoku**: um gato por linha, coluna e região colorida, sem que dois gatos se encostem.
+- **Rainhas**: uma rainha (coroa) por linha, coluna e região colorida, sem que duas rainhas se encostem.
 
 ## Estrutura
 
@@ -50,7 +50,7 @@ Jogos de lógica e números:
 | `nonograma/` | Nonograma | 0.1.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | 🟡 desenhos a revisar |
 | `2048/` | 2048 | 0.1.0 | 🟢 19 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 | `crossmath/` | Crossmath | 0.1.0 | 🟢 17 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
-| `meowdoku/` | Meowdoku | 0.1.0 | 🟢 24 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
+| `rainhas/` | Rainhas | 0.2.0 | 🟢 24 passando | ⚪ desligada | 🟡 pronto para revisão | ⚪ não se aplica |
 
 Legenda: 🟢 ok · 🟡 parcial ou aguardando · 🔴 bloqueia a publicação · ⚪ não se aplica.
 
@@ -113,7 +113,7 @@ O jogo deve ser embutido como **iframe em tamanho total**, com largura de 100% e
 <iframe src=".../termo/index.html" style="width:100%;height:100vh;border:0" title="Palavra do Dia"></iframe>
 ```
 
-O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos, Jogo da Velha, Mega Jogo da Velha, Pixel Art, Nonograma, 2048, Crossmath, Meowdoku). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
+O breakpoint de 992px e o anúncio fixo inferior (mobile) valem para a viewport do iframe, por isso ele não deve ser menor que a área visível. Os outros jogos seguem o mesmo contrato (troque a pasta e o `title`: Forca, Jogo da Memória, Jogo da Cobrinha, Caça-palavras, Sudoku, Conecte os Pontos, Jogo da Velha, Mega Jogo da Velha, Pixel Art, Nonograma, 2048, Crossmath, Rainhas). O HUB pode ser embutido do mesmo jeito (`.../index.html`), e cada jogo continua podendo ser embutido sozinho. Não cole o HTML direto na página: o arquivo traz CSS e JavaScript globais que conflitariam com os do site.
 
 ## Tema (fonte e cor)
 
